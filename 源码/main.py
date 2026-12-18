@@ -270,6 +270,27 @@ def cmd_selftest(args) -> int:
            "Microsoft\\Windows\\Caches\\1C212048\\NtSvcF753.exe</Command></Exec></Actions></Task>")
     check("计划任务周期解析", s._xml_interval_minutes(xml) == 5)
     check("计划任务 IoC 命中", bool(s._task_xml_hits(xml)))
+    from sfguard import usbguard
+    check("USB autorun 解析",
+          usbguard.parse_autorun("[autorun]\nopen=setup.exe\nicon=x.ico").get("open") == "setup.exe")
+    check("USB 双扩展名识别",
+          usbguard._is_double_extension("report.pdf.exe") and not usbguard._is_double_extension("ok.exe"))
+    check("USB 复合设备分组", bool(usbguard._find_composite_devices([
+        {"cls": "Keyboard", "name": "USB Keyboard", "parent": "USB\\ROOT\\1"},
+        {"cls": "DiskDrive", "name": "USB Mass Storage", "parent": "USB\\ROOT\\1"},
+    ])))
+    _usb_tmp = tempfile.mkdtemp(prefix="sfguard-usb-")
+    os.makedirs(os.path.join(_usb_tmp, "sources", "$OEM$", "$$", "Setup", "Scripts"), exist_ok=True)
+    with open(os.path.join(_usb_tmp, "autorun.inf"), "w", encoding="utf-8") as _f:
+        _f.write("[autorun]\nopen=setup.exe\n")
+    with open(os.path.join(_usb_tmp, "report.pdf.exe"), "wb") as _f:
+        _f.write(b"MZ")
+    _uf, _ = usbguard._scan_volume({"letter": "X:"}, Logger(echo=False), root_override=_usb_tmp)
+    _uids = {x["id"] for x in _uf}
+    check("USB 目录扫描（模拟 U 盘）",
+          any(i.startswith("usb-autorun") for i in _uids)
+          and any(i.startswith("usb-double") for i in _uids)
+          and any(i.startswith("usb-oem-") for i in _uids))
 
     # 3. 隔离区（沙箱）
     tmp = tempfile.mkdtemp(prefix="sfguard-test-")

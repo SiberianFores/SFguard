@@ -205,5 +205,30 @@
       "dir": "Outbound",
       "program": "C:\\ProgramData\\Microsoft\\Windows\\Caches\\1C212048\\NtSvcF753.exe"
     }
-  ]
+  ],
+  "usb_vectors": {
+    "note": "U 盘/可移动存储寄生与离线重装注入特征（v1.4.0）",
+    "files": [
+      "autorun.inf",
+      "setupcomplete.cmd",
+      "unattend.xml",
+      "autounattend.xml"
+    ],
+    "dirs": [
+      "sources\\$OEM$",
+      "sources"
+    ],
+    "risky_names": [
+      "RuntimeBroker6A2D.exe",
+      "NtSvcF753.exe",
+      "ccv.exe",
+      "mzcv.exe",
+      "wsc.ps1",
+      "wsc.cmd",
+      "ddu-18.1.6.0.zip",
+      "ddu-18.1.6.0.exe",
+      "SqlSetupBootstrapper.dll"
+    ],
+    "device_hint": "同一 USB 复合设备同时呈现 Keyboard/HIDClass 与 DiskDrive/USBSTOR 子设备"
+  }
 }

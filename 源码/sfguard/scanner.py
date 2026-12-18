@@ -474,6 +474,7 @@ class Scanner:
             ("残留", self.check_residue),
             ("环境", self.check_environment),
             ("防护", self.check_guard),
+            ("USB", self.check_usb),
         ]
         for label, fn in checks:
             t0 = time.time()
@@ -510,6 +511,29 @@ class Scanner:
             f"中危 {self.result.summary['medium']}，耗时 {self.result.stats['耗时秒']}s"
         )
         return self.result
+
+    def check_usb(self) -> None:
+        """USB 存储设备检查：autorun.inf / 离线重装注入 / 可疑 PE / 复合设备。"""
+        from .usbguard import build_env_check, check_usb
+
+        try:
+            findings, summary = check_usb(self.logger, quick=getattr(self, "_quick", False))
+        except Exception as exc:
+            self.logger.warn(f"USB 检查跳过：{exc}")
+            return
+        self._usb_summary = summary
+        for kwargs in findings:
+            try:
+                self.add(**kwargs)
+            except Exception as exc:
+                self.logger.warn(f"USB 项登记失败：{exc}")
+        try:
+            ec = build_env_check(summary, findings)
+            existing = list(getattr(self.result, "env_checks", []) or [])
+            existing.append(EnvCheck(**ec))
+            self.result.env_checks = existing
+        except Exception as exc:
+            self.logger.warn(f"USB 环境项登记失败：{exc}")
 
     def _dedupe_covered_paths(self) -> None:
         """若某个目录整体会被隔离，其内部文件的独立条目就是冗余的。"""

@@ -17,7 +17,7 @@
    copied, decompiled, modified or otherwise reused. The software contains no code
    fragments taken from commercial anti-virus products, open-source security projects or
    any other third party's work.
-3. All source code under `源码/` (20 files, 7,295 lines of Python / PowerShell) is original
+3. All source code under `源码/` (17 files, 8,411 lines of Python / PowerShell) is original
    work and can be built reproducibly with `源码/build.ps1`.
 4. The interface layout, the application icon (drawn programmatically by
    `源码/make_icon.py`), all texts and all documents are original creations.
@@ -52,9 +52,9 @@ runtimes; all rights in them remain with their respective authors.
 |---|---|
 | Version | V1.3.6 (v1.0.0 2026-11-26; v1.1.0 / v1.2.0 2026-12-06; v1.3.0 / v1.3.1 2026-12-07; v1.3.4 2026-12-08; v1.3.5 2026-12-10; v1.3.6 2026-12-11) |
 | Release date | 2026-12-11 |
-| Source size | 7,881 lines (`.py` + `.ps1`), 16 files |
+| Source size | 8,411 lines (`.py` + `.ps1`), 17 files |
 | `SFguard.exe` SHA-256 | `F13789DA4C8F0D891AD3E3AE44DCA8914A2F8A0FAFFD9B1716380BE851E5EF34` |
-| Source-tree fingerprint | `292FF47E187FBFEC674376DD7E1C3BE40AB5B8E70B38BBECD66688AAC5841334` |
+| Source-tree fingerprint | `3E636673C5C83BDE102C7F7B8C740780248FFFF88E22464CA96E16611D4E40DD` |
 | Full checksums | see `校验和.txt` |
 
 > The source-tree fingerprint is computed by sorting every file under `源码/` by relative

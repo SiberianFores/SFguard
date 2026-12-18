@@ -212,6 +212,7 @@ _CATEGORY = {
     "防护": "Protection",
     "自安装": "Install traces",
     "许可": "Licence",
+    "外设": "Peripherals",
 }
 
 _SEVERITY = {
@@ -279,6 +280,18 @@ _TEXT_RULES = [
     (r"该进程名属于本次「假 DDU」木马家族（本地代理或改名矿工内核）。",
      "This process name belongs to the fake-DDU family (local proxy or renamed miner)."),
     (r"命中特征：(.+)", r"Matched indicator: \1"),
+    (r"U 盘根目录发现 autorun\.inf（(.+?)）", r"autorun.inf found on removable drive \1"),
+    (r"U 盘存在可被重装利用的目录：(.+)", r"Reinstall-abuse folder on USB drive: \1"),
+    (r"U 盘存在离线安装注入文件：(.+)", r"Offline-install injection file on USB drive: \1"),
+    (r"U 盘出现木马专有文件名：(.+)", r"Malware-specific filename on USB drive: \1"),
+    (r"U 盘存在隐藏的可执行文件/脚本：(.+)", r"Hidden executable/script on USB drive: \1"),
+    (r"U 盘存在双扩展名文件：(.+)", r"Double-extension file on USB drive: \1"),
+    (r"U 盘根目录存在可执行文件/脚本：(.+)", r"Executable/script in USB drive root: \1"),
+    (r"U 盘存在驱动文件：(.+)", r"Driver file on USB drive: \1"),
+    (r"U 盘文件哈希命中已知恶意样本：(.+)", r"USB file matches known malicious sample: \1"),
+    (r"发现同时具备键盘与存储接口的复合 USB 设备", "Composite USB device with both keyboard and storage interfaces"),
+    (r"检测到 (\d+) 个 USB 设备.*", r"\1 USB device(s) detected"),
+    (r"检测到 (\d+) 个可移动/USB 存储卷", r"\1 removable/USB volume(s) detected"),
     (r"任务动作/参数命中 IoC：(.+)", r"Task action/arguments match IoC: \1"),
     (r"当前外泄的是钱包\*\*地址\*\*，属于公开信息，被看到不会直接损失资产；"
      r"但私钥/助记词一旦明文保存务必尽快清理。",
