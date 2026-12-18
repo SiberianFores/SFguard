@@ -96,7 +96,7 @@ and starts it from there.*
 .\SFguard.exe --vault-add "qzo..."     # 加入本地加密保险库
 .\SFguard.exe --vault-list             # 列出保险库（掩码）
 .\SFguard.exe --vault-check            # 检查密钥是否明文外泄
-.\SFguard.exe --selftest               # 26 项内置自检
+.\SFguard.exe --selftest               # 33 项内置自检
 ```
 
 ## 目录 / Repository layout
@@ -163,13 +163,12 @@ with caution.*
 ## 校验 / Verify
 
 ```
-DED5498AFF6440F256D9FB1FDAE3D923008F13CA79E63ABBFC0DF70895D89382  SFguard.exe
+AFC210C45E99D567529E24A36E8A0F5E264725B1FC258E78F4B78CEA83C2A861  SFguard.exe
 ```
 
 完整清单见 [校验和.txt](校验和.txt)。
 
-v1.2.0：`DED5498AFF6440F256D9FB1FDAE3D923008F13CA79E63ABBFC0DF70895D89382`
 
 ---
 
-**Developer: SiberianFores · V1.2.0 · released 2026-11-26 (v1.0.0) / 2026-12-06 (v1.2.0)**
+**Developer: SiberianFores · V1.4.1 · released 2026-11-26 (v1.0.0) / 2026-12-19 (v1.4.1)**

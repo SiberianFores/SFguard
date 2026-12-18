@@ -52,9 +52,9 @@ runtimes; all rights in them remain with their respective authors.
 |---|---|
 | Version | V1.3.6 (v1.0.0 2026-11-26; v1.1.0 / v1.2.0 2026-12-06; v1.3.0 / v1.3.1 2026-12-07; v1.3.4 2026-12-08; v1.3.5 2026-12-10; v1.3.6 2026-12-11) |
 | Release date | 2026-12-11 |
-| Source size | 8,411 lines (`.py` + `.ps1`), 17 files |
-| `SFguard.exe` SHA-256 | `EE8C46DFA70B817EB84EA7F75875ED13851072C34EA4F351F86BDBDF36C14C82` |
-| Source-tree fingerprint | `3E636673C5C83BDE102C7F7B8C740780248FFFF88E22464CA96E16611D4E40DD` |
+| Source size | 8,489 lines (`.py` + `.ps1`), 17 files |
+| `SFguard.exe` SHA-256 | `AFC210C45E99D567529E24A36E8A0F5E264725B1FC258E78F4B78CEA83C2A861` |
+| Source-tree fingerprint | `D9E9891BC5DBF5713F0222D00FA7D96698D6505B7074E8385850A21EA09BC877` |
 | Full checksums | see `校验和.txt` |
 
 > The source-tree fingerprint is computed by sorting every file under `源码/` by relative

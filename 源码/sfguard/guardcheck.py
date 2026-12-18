@@ -661,66 +661,95 @@ def match_vault_keys(procs: list[dict], vault) -> list[dict]:
 
 def build_env_checks(baseline: dict, registry_problems: int, install_notes: int,
                      license_info: dict, scan_findings: list[dict], vault_hits: list[dict]) -> list:
-    """把防护检查的结果转成「环境自检」页的条目。"""
+    """把防护检查的结果转成「环境自检」页的条目（名称与说明按当前语言生成）。"""
+    from .i18n import is_en
     from .scanner import EnvCheck
+
+    def _t(zh: str, en: str) -> str:
+        return en if is_en() else zh
 
     checks: list[EnvCheck] = []
 
     checks.append(EnvCheck(
-        "guard-baseline", _B("系统环境基线", "System baseline"),
+        "guard-baseline", _t("系统环境基线", "System baseline"),
         "ok" if registry_problems == 0 else "warn",
-        (f"已核对 {baseline.get('items', 0)} 项基线：Shell / Userinit / AppInit / IFEO / BootExecute "
-         f"/ 服务落点，未见偏离。")
+        _t(f"已核对 {baseline.get('items', 0)} 项基线：Shell / Userinit / AppInit / IFEO / BootExecute "
+           f"/ 服务落点，未见偏离。",
+           f"Checked {baseline.get('items', 0)} baseline items: Shell / Userinit / AppInit / IFEO / "
+           "BootExecute / service paths — no deviation.")
         if registry_problems == 0 else
-        (f"发现 {registry_problems} 处基线偏离（见问题列表「防护」类），可按风险从低到高修复。"),
-        "" if registry_problems == 0 else "修复基线", "" if registry_problems == 0 else "guard_fix",
+        _t(f"发现 {registry_problems} 处基线偏离（见问题列表「防护」类），可按风险从低到高修复。",
+           f"{registry_problems} baseline deviation(s) found (see the Protection category); "
+           "fixable from low risk upward."),
+        "" if registry_problems == 0 else _t("修复基线", "Fix baseline"),
+        "" if registry_problems == 0 else "guard_fix",
     ))
 
     checks.append(EnvCheck(
-        "guard-install", _B("自安装记录", "Install traces"),
+        "guard-install", _t("自安装记录", "Install traces"),
         "ok" if install_notes == 0 else "warn",
-        "未发现异常安装痕迹。" if install_notes == 0 else
-        (f"发现 {install_notes} 类安装痕迹（服务安装事件 / MSI 孤儿缓存 / 安装器临时目录 / Prefetch）。"
-         "属痕迹留存，可逐项确认后清理。"),
-        "" if install_notes == 0 else "清理痕迹", "" if install_notes == 0 else "guard_fix",
+        _t("未发现异常安装痕迹。", "No abnormal install traces found.") if install_notes == 0 else
+        _t(f"发现 {install_notes} 类安装痕迹（服务安装事件 / MSI 孤儿缓存 / 安装器临时目录 / Prefetch）。"
+           "属痕迹留存，可逐项确认后清理。",
+           f"{install_notes} kind(s) of install traces found (service install events / orphaned MSI cache / "
+           "installer temp folders / Prefetch). These are traces only; review and clean as needed."),
+        "" if install_notes == 0 else _t("清理痕迹", "Clean traces"),
+        "" if install_notes == 0 else "guard_fix",
     ))
 
     act = license_info.get("activation") or "未知"
+    act_en = {"已激活": "Activated", "未激活": "Not activated", "宽限期": "Grace period",
+              "通知模式": "Notification mode", "未知": "Unknown"}.get(act, act)
     checks.append(EnvCheck(
-        "guard-license", _B("Windows 许可状态", "Windows licence"),
-        "ok" if act == "已激活" else ("warn" if act != "未知" else "warn"),
-        f"{license_info.get('product') or 'Windows'}（{license_info.get('edition') or '-'}）"
-        f" 版本 {license_info.get('build') or '-'}，激活状态：{act}",
+        "guard-license", _t("Windows 许可状态", "Windows licence"),
+        "ok" if act == "已激活" else "warn",
+        _t(f"{license_info.get('product') or 'Windows'}（{license_info.get('edition') or '-'}）"
+           f" 版本 {license_info.get('build') or '-'}，激活状态：{act}",
+           f"{license_info.get('product') or 'Windows'} ({license_info.get('edition') or '-'}) "
+           f"build {license_info.get('build') or '-'}, activation: {act_en}"),
         "", "",
     ))
 
     top = [s for s in scan_findings if not s.get("whitelisted")][:3]
     if not scan_findings:
-        checks.append(EnvCheck("guard-disk", _B("异常扫盘行为", "Disk-scan behaviour"), "ok",
-                               "本次采样未发现异常的大量读盘进程。", "", ""))
+        checks.append(EnvCheck("guard-disk", _t("异常扫盘行为", "Disk-scan behaviour"), "ok",
+                               _t("本次采样未发现异常的大量读盘进程。",
+                                  "No abnormal heavy-disk-read processes in this sample."), "", ""))
     else:
-        names = "、".join(f"{s['name']}(PID {s['pid']}, {s['mb_per_sec']} MB/s)" for s in top)
+        if is_en():
+            names = ", ".join(f"{s['name']}(PID {s['pid']}, {s['mb_per_sec']} MB/s)" for s in top)
+        else:
+            names = "、".join(f"{s['name']}(PID {s['pid']}, {s['mb_per_sec']} MB/s)" for s in top)
         checks.append(EnvCheck(
-            "guard-disk", _B("异常扫盘行为", "Disk-scan behaviour"), "warn",
-            f"采样到 {len(scan_findings)} 个高读盘进程：{names}。"
-            "已安装的杀毒/索引/同步工具属正常；不认识的进程在扫盘需要人工核对来源。",
-            "查看详情", "guard_view",
+            "guard-disk", _t("异常扫盘行为", "Disk-scan behaviour"), "warn",
+            _t(f"采样到 {len(scan_findings)} 个高读盘进程：{names}。"
+               "已安装的杀毒/索引/同步工具属正常；不认识的进程在扫盘需要人工核对来源。",
+               f"Sampled {len(scan_findings)} heavy-disk-read process(es): {names}. "
+               "Antivirus / indexing / sync tools are normal; unknown scanners need manual review."),
+            _t("查看详情", "View details"), "guard_view",
         ))
 
     if not vault_hits:
-        checks.append(EnvCheck("guard-vaultkey", _B("密钥/财税凭证暴露面", "Key / tax-credential exposure"), "ok",
-                               "未发现扫盘进程触及保险库中的密钥或财税凭证。", "", ""))
+        checks.append(EnvCheck("guard-vaultkey", _t("密钥/财税凭证暴露面", "Key / tax-credential exposure"),
+                               "ok",
+                               _t("未发现扫盘进程触及保险库中的密钥或财税凭证。",
+                                  "No disk-scanning process touched vault keys or tax credentials."), "", ""))
     else:
         confirmed = [h for h in vault_hits if h["level"] == "确认"]
         checks.append(EnvCheck(
-            "guard-vaultkey", _B("密钥/财税凭证暴露面", "Key / tax-credential exposure"),
+            "guard-vaultkey", _t("密钥/财税凭证暴露面", "Key / tax-credential exposure"),
             "fail" if confirmed else "warn",
-            (f"发现 {len(confirmed)} 个进程已触及保险库密钥（确认），"
-             f"另有 {len(vault_hits) - len(confirmed)} 个疑似扫盘进程。详见「密钥保险库」页。")
+            _t(f"发现 {len(confirmed)} 个进程已触及保险库密钥（确认），"
+               f"另有 {len(vault_hits) - len(confirmed)} 个疑似扫盘进程。详见「密钥保险库」页。",
+               f"{len(confirmed)} process(es) confirmed to touch vault keys, "
+               f"plus {len(vault_hits) - len(confirmed)} suspected scanning process(es). "
+               "See the Key vault tab.")
             if confirmed else
-            (f"发现 {len(vault_hits) - len(confirmed)} 个疑似扫盘进程，未发现密钥原文命中；"
-             "仍建议核对进程来源。"),
-            "查看命中", "vault_view",
+            _t(f"发现 {len(vault_hits) - len(confirmed)} 个疑似扫盘进程，未发现密钥原文命中；"
+               "仍建议核对进程来源。",
+               f"{len(vault_hits) - len(confirmed)} suspected scanning process(es); no key plaintext match "
+               "found. Still consider reviewing their origin."),
+            _t("查看命中", "View matches"), "vault_view",
         ))
     return checks
 
