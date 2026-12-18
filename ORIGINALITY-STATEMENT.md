@@ -17,7 +17,7 @@
    copied, decompiled, modified or otherwise reused. The software contains no code
    fragments taken from commercial anti-virus products, open-source security projects or
    any other third party's work.
-3. All source code under `源码/` (17 files, 8,411 lines of Python / PowerShell) is original
+3. All source code under `源码/` (17 files, 8,489 lines of Python / PowerShell) is original
    work and can be built reproducibly with `源码/build.ps1`.
 4. The interface layout, the application icon (drawn programmatically by
    `源码/make_icon.py`), all texts and all documents are original creations.
