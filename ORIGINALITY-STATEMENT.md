@@ -53,7 +53,7 @@ runtimes; all rights in them remain with their respective authors.
 | Version | V1.3.6 (v1.0.0 2026-11-26; v1.1.0 / v1.2.0 2026-12-06; v1.3.0 / v1.3.1 2026-12-07; v1.3.4 2026-12-08; v1.3.5 2026-12-10; v1.3.6 2026-12-11) |
 | Release date | 2026-12-11 |
 | Source size | 8,411 lines (`.py` + `.ps1`), 17 files |
-| `SFguard.exe` SHA-256 | `F13789DA4C8F0D891AD3E3AE44DCA8914A2F8A0FAFFD9B1716380BE851E5EF34` |
+| `SFguard.exe` SHA-256 | `EE8C46DFA70B817EB84EA7F75875ED13851072C34EA4F351F86BDBDF36C14C82` |
 | Source-tree fingerprint | `3E636673C5C83BDE102C7F7B8C740780248FFFF88E22464CA96E16611D4E40DD` |
 | Full checksums | see `校验和.txt` |
 
