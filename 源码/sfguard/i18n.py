@@ -27,12 +27,10 @@ _STRINGS = {
     "btn_elevate": ("以管理员身份运行", "Run as administrator"),
     "btn_lang": ("中 / EN", "中 / EN"),
 
-    # 支持作者弹窗（v1.3.4 补齐英文）
-    "support_copy": ("复制地址", "Copy address"),
+    # 联络与反馈弹窗
     "support_copied": ("已复制", "Copied"),
-    "support_explorer": ("区块浏览器 ›", "Explorer ›"),
-    "support_contact": ("联系作者", "Contact"),
-    "support_suffix": ("Support", "支持"),
+    "support_hint": ("点击邮箱可复制地址。反馈时请附上版本号与问题描述。",
+                     "Click the email to copy it. Please include the app version and a short description."),
 
     # 密钥保险库 · 财税凭证（v1.3.4 补齐英文）
     "vault_protected": ("🔒 重点保护", "🔒 Protected"),
@@ -164,9 +162,8 @@ _STRINGS = {
     "level_severe": ("严重", "Critical"),
     "status_handled": ("已处理", "Resolved"),
     "support_author": ("作者", "Author"),
-    "support_tag": ("赞助与联系方式", "Sponsorship & contact"),
-    "support_title_short": ("支持作者", "Support the author"),
-    "support_title": ("支持作者 · SFguard", "Support the author · SFguard"),
+    "support_title_short": ("联络与反馈", "Contact & feedback"),
+    "support_title": ("联络与反馈 · SFguard", "Contact & feedback · SFguard"),
     "status_todo": ("待处理", "Pending"),
 
     # 总览
@@ -564,16 +561,11 @@ UI_MAP = {
     "高危": "High",
     "中危": "Medium",
     "低危": "Low",
-    "支持作者": "Support the author",
+    "联络与反馈": "Contact & feedback",
+    "联络与反馈  ›": "Contact & feedback  ›",
+    "查看联系方式  ›": "Contact details  ›",
     "作者": "Author",
-    "赞助与联系方式": "Sponsorship & contact",
-    "支持作者 入口": "Support the author",
-    "赞助与联系方式": "Sponsorship & contact",
-    "联系作者  ›": "Contact  ›",
-    "复制地址": "Copy address",
     "已复制": "Copied",
-    "区块浏览器 ›": "Explorer ›",
-    "联系作者": "Contact",
     "邮箱": "Email",
     "公众号": "WeChat",
 }

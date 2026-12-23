@@ -1,6 +1,6 @@
 # 使用许可与免责声明 / Licence and Disclaimer
 
-**SFguard** · Developer: **SiberianFores** · Version 1.1.0 · Released 2026-12-06
+**SFguard** · Developer: **SiberianFores** · Version 1.4.2 · Released 2026-12-23
 Contact: 781028500@qq.com
 
 ---

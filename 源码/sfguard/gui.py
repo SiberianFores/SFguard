@@ -242,14 +242,14 @@ class App:
         self.support_bar = tk.Frame(self.tab_overview, bg=PANEL2)
         self.support_bar.pack(fill="x", side="bottom")
         self.support_link = tk.Label(
-            self.support_bar, text="❤  支持作者", bg=PANEL2, fg=ACCENT,
+            self.support_bar, text="联络与反馈", bg=PANEL2, fg=ACCENT,
             font=("Microsoft YaHei UI", 10, "bold"), cursor="hand2", padx=14, pady=10)
         self.support_link.pack(side="left")
         self.support_link.bind("<Button-1>", lambda _e: self.open_support())
-        tk.Label(self.support_bar, text=f"{i18n.t('support_author')} {support.AUTHOR} · {i18n.t('support_tag')}",
+        tk.Label(self.support_bar, text=f"{i18n.t('support_author')} {support.AUTHOR}",
                  bg=PANEL2, fg=MUTED, font=("Microsoft YaHei UI", 9)).pack(side="left", padx=(0, 14))
         self.support_contact = tk.Label(
-            self.support_bar, text="联系作者  ›", bg=PANEL2, fg=MUTED,
+            self.support_bar, text="查看联系方式  ›", bg=PANEL2, fg=MUTED,
             font=("Microsoft YaHei UI", 9), cursor="hand2", padx=14)
         self.support_contact.pack(side="right")
         self.support_contact.bind("<Button-1>", lambda _e: self.open_support())
@@ -828,7 +828,7 @@ class App:
             except Exception:
                 open_folder(report_dir())
 
-    # ------------------------------------------------------------------ 支持作者
+    # ------------------------------------------------------------------ 联络与反馈
     def open_support(self):
         # 单例：已经开着就把它提到前面，绝不新建第二个（两个窗口互抢 grab 会直接卡死）
         existing = getattr(self, "_support_win", None)
@@ -855,10 +855,9 @@ class App:
             win.overrideredirect(True)
         except Exception:
             pass
-        w, h = 820, 632
+        w, h = 620, 400
         x = self.root.winfo_rootx() + max(0, (self.root.winfo_width() - w) // 2)
         y = self.root.winfo_rooty() + max(0, (self.root.winfo_height() - h) // 2)
-        # 夹在屏幕范围内：算到屏幕外的话弹窗看不见，而 grab 已经把输入抢走了 → 看着像死机
         try:
             sw, sh = win.winfo_screenwidth(), win.winfo_screenheight()
             x = max(0, min(x, sw - w - 8))
@@ -882,8 +881,6 @@ class App:
         head.bind("<B1-Motion>", _move)
         tk.Label(head, text=i18n.t("support_title_short"), bg=PANEL, fg=TEXT,
                  font=("Microsoft YaHei UI", 17, "bold")).pack(side="left")
-        tk.Label(head, text=i18n.t("support_suffix"), bg=PANEL, fg=MUTED,
-                 font=("Segoe UI", 10)).pack(side="left", padx=(8, 0))
         tk.Button(head, text="✕", command=win.destroy, bg=PANEL, fg=MUTED, bd=0,
                   activebackground=PANEL, activeforeground=TEXT,
                   font=("Segoe UI", 11), cursor="hand2").pack(side="right")
@@ -894,80 +891,33 @@ class App:
                  font=("Microsoft YaHei UI", 9), justify="left", wraplength=w - 60,
                  anchor="w").pack(fill="x", padx=22, pady=(4, 12))
 
-        grid = tk.Frame(win, bg=PANEL)
-        grid.pack(fill="x", padx=18)
-        for idx, wallet in enumerate(support.WALLETS):
-            card = tk.Frame(grid, bg=PANEL2, highlightthickness=1,
-                            highlightbackground=BORDER)
-            card.grid(row=idx // 2, column=idx % 2, padx=6, pady=6, sticky="nsew")
-            grid.columnconfigure(idx % 2, weight=1)
-
-            top = tk.Frame(card, bg=PANEL2)
-            top.pack(fill="x", padx=12, pady=(10, 4))
-            tk.Label(top, text=wallet["coin"], bg=PANEL2, fg=TEXT,
-                     font=("Microsoft YaHei UI", 11, "bold")).pack(side="left")
-            tk.Label(top, text=wallet["network"], bg=PANEL2, fg=MUTED,
-                     font=("Microsoft YaHei UI", 8)).pack(side="right")
-
-            addr = wallet["address"]
-            entry = tk.Entry(card, bd=0, bg="#0f141b", fg="#CEDCEE",
-                             readonlybackground="#0f141b", font=("Consolas", 8),
-                             highlightthickness=0, relief="flat")
-            entry.insert(0, addr)
-            entry.configure(state="readonly")
-            entry.pack(fill="x", padx=12, pady=(2, 6), ipady=6)
-
-            btn_row = tk.Frame(card, bg=PANEL2)
-            btn_row.pack(fill="x", padx=12, pady=(0, 10))
-
-            def copy(addr=addr, button=None):
-                self.root.clipboard_clear()
-                self.root.clipboard_append(addr)
-                if button is not None:
-                    old = button.cget("text")
-                    button.configure(text=i18n.t("support_copied"), fg=OK)
-                    win.after(1200, lambda: button.configure(text=old, fg=TEXT))
-
-            b = tk.Button(btn_row, text=i18n.t("support_copy"), bg="#243044", fg=TEXT, bd=0,
-                          activebackground="#2f4058", activeforeground=TEXT,
-                          font=("Microsoft YaHei UI", 8), cursor="hand2",
-                          padx=12, pady=3)
-            b.configure(command=lambda a=addr, bb=b: copy(a, bb))
-            b.pack(side="left")
-
-            if wallet.get("kind") == "evm":
-                chain = wallet.get("chain_id", "")
-                explorer = ("https://basescan.org/address/" if chain == "8453"
-                            else "https://bscscan.com/address/")
-                link = tk.Label(btn_row, text=i18n.t("support_explorer"), bg=PANEL2, fg=MUTED,
-                                font=("Microsoft YaHei UI", 8), cursor="hand2")
-                link.pack(side="right")
-                link.bind("<Button-1>", lambda _e, u=explorer + addr: self._open_url(u))
-
-        note = tk.Frame(win, bg="#201a14", highlightthickness=1,
-                        highlightbackground="#3a2f22")
-        note.pack(fill="x", padx=24, pady=(12, 6))
-        tk.Label(note, text=support.note(), bg="#201a14", fg="#E0C496",
-                 font=("Microsoft YaHei UI", 8), justify="left", wraplength=w - 80,
-                 anchor="w").pack(fill="x", padx=12, pady=8)
-
-        contact = tk.Frame(win, bg=PANEL)
-        contact.pack(fill="x", padx=22, pady=(6, 4))
-        tk.Label(contact, text=i18n.t("support_contact"), bg=PANEL, fg=TEXT,
-                 font=("Microsoft YaHei UI", 10, "bold")).pack(anchor="w", pady=(2, 4))
+        contact = tk.Frame(win, bg=PANEL2, highlightthickness=1, highlightbackground=BORDER)
+        contact.pack(fill="x", padx=22, pady=4)
         for label, value in support.contacts():
-            row = tk.Frame(contact, bg=PANEL)
-            row.pack(fill="x", pady=1)
-            tk.Label(row, text=label, bg=PANEL, fg=MUTED, width=8,
+            row = tk.Frame(contact, bg=PANEL2)
+            row.pack(fill="x", padx=12, pady=5)
+            tk.Label(row, text=label, bg=PANEL2, fg=MUTED, width=10,
                      font=("Microsoft YaHei UI", 9), anchor="w").pack(side="left")
-            val = tk.Label(row, text=value, bg=PANEL, fg="#C8D6E6",
-                           font=("Consolas", 9), anchor="w", cursor="hand2")
+            val = tk.Label(row, text=value, bg=PANEL2, fg="#C8D6E6",
+                           font=("Consolas", 10), anchor="w", cursor="hand2")
             val.pack(side="left")
             if value.startswith("github.com"):
                 val.bind("<Button-1>", lambda _e, v=value: self._open_url("https://" + v))
             elif "@" in value:
-                val.bind("<Button-1>", lambda _e, v=value: self.root.clipboard_clear()
-                         or self.root.clipboard_append(v))
+                def _copy_email(_e, v=value, lbl=val):
+                    try:
+                        self.root.clipboard_clear()
+                        self.root.clipboard_append(v)
+                        old = lbl.cget("text")
+                        lbl.configure(text=i18n.t("support_copied"))
+                        win.after(1200, lambda: lbl.configure(text=old) if lbl.winfo_exists() else None)
+                    except Exception:
+                        pass
+                val.bind("<Button-1>", _copy_email)
+
+        tk.Label(win, text=i18n.t("support_hint"), bg=PANEL, fg=MUTED,
+                 font=("Microsoft YaHei UI", 9), justify="left", anchor="w").pack(
+            fill="x", padx=22, pady=(10, 0))
 
         foot = (f"SFguard  v{APP_VERSION} · Author {support.AUTHOR}" if i18n.is_en()
                 else f"{APP_TITLE}  v{APP_VERSION} · 作者 {support.AUTHOR}")

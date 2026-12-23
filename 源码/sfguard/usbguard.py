@@ -44,6 +44,14 @@ BAD_NAME_MARKERS = (
 
 MAX_FILES = 20000
 MAX_HASH_BYTES = 128 * 1024 * 1024
+EXFAT_MAX_FILES = 50000
+EXFAT_MAX_DEPTH = 4
+ANDROID_INSTALLER_EXTS = {".apk", ".apks", ".xapk"}
+MIN_GAP_BYTES = 16 * 1024 * 1024
+
+
+def _is_exfat_volume(vol: dict) -> bool:
+    return str(vol.get("fs") or "").strip().lower() == "exfat"
 
 
 # --------------------------------------------------------------------------- 采集
@@ -70,9 +78,14 @@ try {
 foreach ($k in @($seen.Keys)) {
   $l = Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='$k'" -ErrorAction SilentlyContinue
   if ($l) {
+    $dirty = $null
+    try {
+      $vv = Get-CimInstance Win32_Volume -Filter "DriveLetter='$k'" -ErrorAction SilentlyContinue
+      if ($vv -and $vv.DirtyBit -ne $null) { $dirty = [bool]$vv.DirtyBit }
+    } catch {}
     $out += [pscustomobject]@{
       letter = $l.DeviceID; label = [string]$l.VolumeName; fs = [string]$l.FileSystem;
-      size = [double]$l.Size; free = [double]$l.FreeSpace
+      size = [double]$l.Size; free = [double]$l.FreeSpace; dirty = $dirty
     }
   }
 }
@@ -101,6 +114,43 @@ try {
   }
 } catch {}
 if ($out.Count -gt 0) { $out | ConvertTo-Json -Compress } else { '[]' }
+"""
+    data = ps_json(script, timeout=60)
+    if isinstance(data, dict):
+        data = [data]
+    if not isinstance(data, list):
+        return []
+    return [d for d in data if isinstance(d, dict)]
+
+
+def _ps_disk_layout() -> list[dict]:
+    """USB 磁盘的分区布局：计算分区之间的未分配空间（只读，用 Get-Disk/Get-Partition）。"""
+    script = r"""
+$out = @()
+try {
+  $disks = @(Get-Disk -ErrorAction SilentlyContinue | Where-Object { $_.BusType -eq 'USB' -or $_.InterfaceType -eq 'USB' })
+  foreach ($d in $disks) {
+    try {
+      $parts = @(Get-Partition -DiskNumber $d.Number -ErrorAction SilentlyContinue | Sort-Object Offset)
+      $gaps = @()
+      $cursor = [double]0
+      foreach ($p in $parts) {
+        $o = [double]$p.Offset; $sz = [double]$p.Size
+        if ($o -gt $cursor + 1048576) { $gaps += [pscustomobject]@{ start = $cursor; size = ($o - $cursor) } }
+        if ($o + $sz -gt $cursor) { $cursor = $o + $sz }
+      }
+      $total = [double]$d.Size
+      if ($total -gt $cursor + 1048576) { $gaps += [pscustomobject]@{ start = $cursor; size = ($total - $cursor) } }
+      $sum = 0.0
+      foreach ($g in $gaps) { $sum += [double]$g.size }
+      $out += [pscustomobject]@{
+        index = [int]$d.Number; model = [string]$d.FriendlyName; size = $total;
+        gapBytes = $sum; gaps = @($gaps)
+      }
+    } catch {}
+  }
+} catch {}
+if ($out.Count -gt 0) { $out | ConvertTo-Json -Compress -Depth 5 } else { '[]' }
 """
     data = ps_json(script, timeout=60)
     if isinstance(data, dict):
@@ -165,6 +215,10 @@ def _scan_volume(vol: dict, logger: Logger, quick: bool = False,
         root += "\\"
     findings: list[dict] = []
     stats = {"files": 0, "pe": 0, "scripts": 0}
+    fs = str(vol.get("fs") or "").strip()
+    exfat = fs.lower() == "exfat"
+    max_depth = EXFAT_MAX_DEPTH if exfat else 2
+    max_files = EXFAT_MAX_FILES if exfat else MAX_FILES
     if not os.path.isdir(root):
         return findings, stats
 
@@ -183,7 +237,7 @@ def _scan_volume(vol: dict, logger: Logger, quick: bool = False,
         except OSError:
             continue
         for e in entries:
-            if stats["files"] >= MAX_FILES:
+            if stats["files"] >= max_files:
                 break
             try:
                 is_dir = e.is_dir(follow_symlinks=False)
@@ -199,7 +253,7 @@ def _scan_volume(vol: dict, logger: Logger, quick: bool = False,
                             detail=f"{title}。{why}。若这不是你自己放的，建议先备份数据后清空该目录，"
                                    "并检查安装镜像/PE 是否被改过。",
                             evidence=f"路径: {e.path}", fixable=False)
-                if depth < 2 and not e.name.startswith(".") and e.name.lower() != "$recycle.bin":
+                if depth < max_depth and not e.name.startswith(".") and e.name.lower() != "$recycle.bin":
                     stack.append((e.path, depth + 1))
                 continue
 
@@ -271,6 +325,22 @@ def _scan_volume(vol: dict, logger: Logger, quick: bool = False,
                     params={"path": path, "reason": f"U 盘木马文件 {name}"})
                 continue
 
+            # Android 安装包：车机从 U 盘装应用的常见场景（重点针对 exFAT）
+            if exfat and ext in ANDROID_INSTALLER_EXTS:
+                digest = None
+                try:
+                    if os.path.getsize(path) <= MAX_HASH_BYTES:
+                        digest = sha256_file(path)
+                except OSError:
+                    pass
+                add(id=f"usb-android-{letter or 'x'}-{nl}", severity="medium", category=CAT_USB,
+                    title=f"U 盘存在 Android 安装包：{name}",
+                    detail="部分车机 / 车机屏可以从 U 盘直接安装应用。来源不明的 APK 不要装到车机上；"
+                           "若不是你自己准备的文件，建议先确认来源或隔离。",
+                    evidence=f"路径: {path}\nSHA-256: {digest or '（未计算）'}",
+                    fixable=False)
+                continue
+
             # PE / 脚本 / 快捷方式
             if ext in PE_EXTS or ext in SCRIPT_EXTS or ext in LINK_EXTS:
                 is_root = depth == 0
@@ -333,13 +403,22 @@ def _scan_volume(vol: dict, logger: Logger, quick: bool = False,
                             fixable=False)
                 continue
 
+    if exfat:
+        add(id=f"usb-exfat-{letter or 'x'}", severity="info", category=CAT_USB,
+            title=f"exFAT 存储卷：{letter_disp}（{vol.get('label') or '无卷标'}）",
+            detail=("exFAT 没有权限控制与操作日志，Windows / macOS / Linux / 车机 / 行车记录仪都能读写，"
+                    "适合做跨设备「摆渡」介质。本次已对 exFAT 卷做更深层扫描（最多 %d 层）。"
+                    "建议：车机 / 记录仪 U 盘专盘专用，不与家用电脑混插。" % max_depth),
+            evidence=f"文件系统: exFAT\n卷标: {vol.get('label') or '无卷标'}\n扫描文件数: {stats['files']}",
+            fixable=False)
+
     label = vol.get("label") or "无卷标"
     try:
         size_s = human_size(vol.get("size") or 0)
         free_s = human_size(vol.get("free") or 0)
     except Exception:
         size_s = free_s = "未知"
-    logger.info(f"U 盘 {letter_disp} 卷标={label} 容量={size_s} 可用={free_s} "
+    logger.info(f"U 盘 {letter_disp} 文件系统={fs or '?'} 卷标={label} 容量={size_s} 可用={free_s} "
                 f"扫描文件 {stats['files']} 个（PE {stats['pe']} / 脚本 {stats['scripts']}）")
     return findings, stats
 
@@ -364,6 +443,12 @@ def check_usb(logger: Logger, quick: bool = False) -> tuple[list[dict], dict]:
         summary["errors"].append(f"设备枚举失败：{exc}")
         logger.warn(f"USB 设备枚举失败：{exc}")
 
+    try:
+        layouts = _ps_disk_layout()
+    except Exception as exc:
+        layouts = []
+        summary["errors"].append(f"磁盘布局读取失败：{exc}")
+    summary["layouts"] = layouts
     summary["devices"] = len(devices)
     logger.info(f"U 盘/可移动卷：{len(volumes)} 个；USB 设备：{len(devices)} 个")
 
@@ -388,12 +473,46 @@ def check_usb(logger: Logger, quick: bool = False) -> tuple[list[dict], dict]:
             summary["volumes"].append({
                 "letter": vol.get("letter"), "label": vol.get("label") or "",
                 "size": vol.get("size") or 0, "free": vol.get("free") or 0,
-                "files": stats.get("files", 0),
+                "files": stats.get("files", 0), "fs": vol.get("fs") or "",
+                "dirty": bool(vol.get("dirty")),
             })
             summary["files"] += stats.get("files", 0)
+            if vol.get("dirty"):
+                letter_tag = str(vol.get("letter") or "").rstrip(":").replace("\\", "")
+                findings.append(dict(
+                    id=f"usb-dirty-{letter_tag or 'x'}", severity="medium", category=CAT_USB,
+                    title=f"U 盘卷处于「脏」状态（未安全卸载）：{vol.get('letter') or ''}",
+                    detail="上次可能未安全弹出，或文件系统存在错误。exFAT 没有日志，受损后可能出现文件异常，"
+                           "也可能被用来藏匿文件。建议先备份数据，再用 chkdsk 等工具检查修复。",
+                    evidence=f"卷: {vol.get('letter') or ''}  文件系统: {vol.get('fs') or '?'}  DirtyBit=True",
+                    fixable=False))
         except Exception as exc:
             summary["errors"].append(f"{vol.get('letter')} 扫描失败：{exc}")
             logger.warn(f"U 盘 {vol.get('letter')} 扫描失败：{exc}")
+
+    for lay in layouts:
+        try:
+            gap = float(lay.get("gapBytes") or 0)
+        except Exception:
+            gap = 0.0
+        if gap < MIN_GAP_BYTES:
+            continue
+        gaps = lay.get("gaps") or []
+        bits = []
+        for g in gaps[:5]:
+            try:
+                bits.append(f"起始 {int(float(g.get('start', 0)))}，大小 {human_size(float(g.get('size', 0)))}")
+            except Exception:
+                pass
+        findings.append(dict(
+            id=f"usb-unallocated-{lay.get('index')}", severity="low", category=CAT_USB,
+            title=f"USB 磁盘存在未分配空间（{human_size(gap)}）：{lay.get('model') or ''}",
+            detail="分区之外的未分配空间没有盘符、资源管理器看不到，常规文件扫描也扫不到；"
+                   "它可能被用来藏匿文件，也可能只是正常预留。若你不清楚它为什么存在，可先备份再用磁盘管理查看。",
+            evidence="磁盘 %s，共 %s；未分配 %s：\n%s" % (
+                lay.get("index"), human_size(float(lay.get("size") or 0)),
+                human_size(gap), "\n".join(bits) or "（无法列出细节）"),
+            fixable=False))
 
     # 设备清单（提示）：便于用户核对物理设备
     if devices:
@@ -412,7 +531,7 @@ def check_usb(logger: Logger, quick: bool = False) -> tuple[list[dict], dict]:
     if volumes:
         lines = []
         for v in summary["volumes"]:
-            lines.append(f"{v['letter']}  卷标={v['label'] or '无'}  "
+            lines.append(f"{v['letter']}  [{v.get('fs') or '?'}]  卷标={v['label'] or '无'}  "
                          f"容量={human_size(v['size'])}  可用={human_size(v['free'])}  "
                          f"文件数={v['files']}")
         findings.append(dict(
@@ -459,10 +578,11 @@ def build_env_check(summary: dict, findings: list[dict]) -> dict:
             "Confirm the device and files are yours.")
     else:
         status = "ok"
+        exn = sum(1 for v in vols if (v.get("fs") or "").lower() == "exfat")
         detail = _B(
-            f"检测到 {len(vols)} 个 USB 存储卷，共扫描 {summary.get('files', 0)} 个文件，"
+            f"检测到 {len(vols)} 个 USB 存储卷（其中 exFAT {exn} 个），共扫描 {summary.get('files', 0)} 个文件，"
             "未发现 autorun.inf、离线安装注入文件或木马专有文件名。设备固件层风险需物理核对。",
-            f"{len(vols)} USB volume(s), {summary.get('files', 0)} file(s) scanned; no autorun.inf, "
+            f"{len(vols)} USB volume(s) (exFAT: {exn}), {summary.get('files', 0)} file(s) scanned; no autorun.inf, "
             "offline-install injection or malware-specific names found. Firmware-level risk needs "
             "physical verification.")
     return {

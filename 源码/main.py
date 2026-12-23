@@ -411,11 +411,10 @@ def cmd_selftest(args) -> int:
 
     from sfguard import support
 
-    check("支持作者数据完整", len(support.WALLETS) == 4
-          and all(w.get("address") for w in support.WALLETS)
-          and len(support.CONTACTS) == 3)
-    check("Quantus qzm 地址识别",
-          classify(support.WALLETS[3]["address"])[0] == "qtc_address")
+    check("联络与反馈数据完整", bool(support.AUTHOR) and len(support.CONTACTS) == 3
+          and all(label and value for label, value in support.CONTACTS))
+    check("exFAT 卷识别", usbguard._is_exfat_volume({"fs": "exFAT"})
+          and not usbguard._is_exfat_volume({"fs": "NTFS"}))
 
     # 6. 报告生成
     result = ScanResult()

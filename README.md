@@ -44,7 +44,6 @@ crypto-miner" family first seen on 2026-11-24, and repairs the system settings i
 | 环境 | 权限、目录、PowerShell、安全服务、磁盘、待重启、外网 |
 | 网络（v1.1） | 挖矿端口连接（Quantus 7049 / Kryptex / Stratum）、历史连接台账、矿池 DNS、外网暴露面 |
 | 密钥（v1.1） | 本地加密保险库、明文泄露检查、查杀排除 |
-| 支持作者（v1.2.0） | 总览页可点击入口：赞助地址（USDC/ETH/USDT/QTC）与联系方式 |
 | 防护（v1.3.0） | 环境基线（Winlogon/AppInit/IFEO/BootExecute）、服务落点、孤儿服务 |
 | 自安装（v1.3.0） | 事件 7045 服务安装记录、MSI 缓存孤儿项、安装器临时残留、Prefetch 痕迹 |
 | 许可（v1.3.0） | Windows 激活状态、版本号、密钥尾号 |
@@ -52,6 +51,7 @@ crypto-miner" family first seen on 2026-11-24, and repairs the system settings i
 | 远控（v1.3.5） | 假 VC++ 目录里的 ScreenConnect 后门、8041 / bot-ports 外连、伪装服务名 |
 | 扫盘（v1.3.0） | 异常读盘进程采样，并与保险库密钥/财税凭证比对命中 |
 | USB（v1.4.0） | U 盘/移动硬盘寄生：autorun.inf、离线重装注入（$OEM$/SetupComplete/unattend）、木马专有文件名、隐藏/双扩展名 PE、复合 USB 设备清单 |
+| exFAT（v1.4.2） | exFAT 卷更深层扫描、Android 安装包提示、脏卷 (DirtyBit) 与未分配空间检查 |
 | 财税凭证（v1.3.0） | 保险库支持税号（GB32100 校验）与财税账号密码，纳入重点保护 |
 
 v1.3.0 起，「防护检查」并入**开始安全检查**主流程，不新增任何导航：
@@ -113,7 +113,6 @@ and starts it from there.*
 ├─ IoC清单.json                   本次家族特征 / indicators
 ├─ 界面截图.png
 ├─ 界面截图_EN.png
-├─ 界面截图_支持作者.png
 ├─ 界面截图_保险库.png
 ├─ 更新日志.md                   版本变更记录
 ├─ 校验和.txt                     全部文件 SHA-256
@@ -144,26 +143,18 @@ developer is likewise not responsible for any modifications made to this softwar
 anyone (including third parties), nor for their consequences. Back up your data and use
 with caution.*
 
-## 联系 / Contact
+## 联络与反馈 / Contact & feedback
 
-781028500@qq.com
+总览页底部「联络与反馈」可打开联系方式窗口。
 
-## 支持作者 / Support the author
-
-总览页底部「❤ 支持作者」可打开赞助与联系方式窗口（作者：SiberianFores）。
-赞助地址（按网络转账）：
-
-- USDC（Base）：`0x7790D20D680B5DaE01Dd9132b0E9160E7F2DA0f1`
-- ETH（Base）：`0xF38e1AdE0216de257E0DA2802E93D1a32f95594a`
-- USDT（BNB Smart Chain）：`0x6F9732A033Ab90BfaDc4401ccfc0F464652d91CD`
-- QTC（Quantus）：`qzmSh8cPe6KiXPtv5QeUPoKyRHB1oatvuaQMVVQHj4P8f3Xk8`
-
-联系：781028500@qq.com ｜ github.com/SiberianFores ｜ 公众号「西森小屋」
+- 邮箱：781028500@qq.com
+- GitHub：github.com/SiberianFores
+- 公众号：西森小屋
 
 ## 校验 / Verify
 
 ```
-AFC210C45E99D567529E24A36E8A0F5E264725B1FC258E78F4B78CEA83C2A861  SFguard.exe
+DBBB88DD5D8337104F330460315EB2D02798288F15D4D4E71E15F5DC1CFF66CC  SFguard.exe
 ```
 
 完整清单见 [校验和.txt](校验和.txt)。
@@ -171,4 +162,4 @@ AFC210C45E99D567529E24A36E8A0F5E264725B1FC258E78F4B78CEA83C2A861  SFguard.exe
 
 ---
 
-**Developer: SiberianFores · V1.4.1 · released 2026-11-26 (v1.0.0) / 2026-12-19 (v1.4.1)**
+**Developer: SiberianFores · V1.4.2 · released 2026-11-26 (v1.0.0) / 2026-12-23 (v1.4.2)**
