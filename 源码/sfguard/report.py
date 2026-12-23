@@ -43,6 +43,7 @@ def build_json(result: ScanResult, fix_outcomes=None) -> dict:
                 "detail": f.detail,
                 "evidence": f.evidence,
                 "status": f.status,
+                "excluded": f.excluded,
                 "fix_result": f.fix_result,
             }
             for f in result.findings
@@ -91,7 +92,8 @@ def build_markdown(result: ScanResult, fix_outcomes=None) -> str:
             lines.append("|---|---|---|---|")
             for f in group:
                 detail = f.detail.replace("|", "\\|").replace("\n", " ")
-                lines.append(f"| {SEVERITY_LABEL.get(f.severity, f.severity)} | {f.status} | "
+                _status = f.status + ("（已排除）" if f.excluded else "")
+                lines.append(f"| {SEVERITY_LABEL.get(f.severity, f.severity)} | {_status} | "
                              f"{f.title.replace('|', '\\|')} | {detail[:180]} |")
             lines.append("")
             lines.append("<details><summary>查看证据</summary>\n")
@@ -165,7 +167,7 @@ def build_html(result: ScanResult, fix_outcomes=None) -> str:
             f"<tr><td><span class='sev' style='background:{sev_color.get(f.severity, '#888')}'>"
             f"{e(SEVERITY_LABEL.get(f.severity, f.severity))}</span></td>"
             f"<td>{e(f.category)}</td><td>{e(f.title)}</td><td>{e(f.detail)}</td>"
-            f"<td>{e(f.status)}</td></tr>")
+            f"<td>{e(f.status + ('（已排除）' if f.excluded else ''))}</td></tr>")
     if not rows:
         rows.append("<tr><td colspan='5'>未发现异常</td></tr>")
     env_rows = []

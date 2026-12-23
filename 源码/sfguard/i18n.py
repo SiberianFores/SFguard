@@ -165,6 +165,9 @@ _STRINGS = {
     "support_title_short": ("联络与反馈", "Contact & feedback"),
     "support_title": ("联络与反馈 · SFguard", "Contact & feedback · SFguard"),
     "status_todo": ("待处理", "Pending"),
+    "status_excluded": ("已排除", "Excluded"),
+    "exclude_btn": ("排除此项", "Exclude"),
+    "unexclude_btn": ("取消排除", "Unexclude"),
 
     # 总览
     "ov_welcome": (

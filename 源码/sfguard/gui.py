@@ -290,6 +290,9 @@ class App:
                  font=("Microsoft YaHei UI", 9, "bold")).pack(side="left")
         self.fix_one_btn = ttk.Button(dhead, text="修复此项", command=self.on_fix_selected)
         self.fix_one_btn.pack(side="right")
+        self.exclude_btn = ttk.Button(dhead, text=i18n.t("exclude_btn"),
+                                      command=self.on_exclude_selected)
+        self.exclude_btn.pack(side="right", padx=(0, 8))
         self.detail_text = tk.Text(detail_box, bg=PANEL2, fg=TEXT, bd=0,
                                    font=("Consolas", 9), wrap="word", padx=12, pady=8,
                                    height=8, insertbackground=TEXT)
@@ -573,10 +576,11 @@ class App:
     def _set_busy(self, busy: bool):
         self.busy = busy
         state = ["disabled"] if busy else ["!disabled"]
-        for btn in (self.scan_btn, self.fix_btn, self.export_btn, self.fix_one_btn):
+        for btn in (self.scan_btn, self.fix_btn, self.export_btn, self.fix_one_btn, self.exclude_btn):
             btn.state(state)
         if not busy:
             self.fix_btn.state(["disabled"] if not (self.result and self.result.fixable) else ["!disabled"])
+            self._refresh_selection_buttons()
 
     # ------------------------------------------------------------------ 扫描
     def start_scan(self, quick: bool = False):
@@ -617,11 +621,13 @@ class App:
         self.overview_text.configure(state="disabled")
 
         self.tree.delete(*self.tree.get_children())
+        self.selected_finding = None
         for f in result.findings:
+            status_text = i18n.t("status_excluded") if f.excluded else i18n.status_label(f.status)
             self.tree.insert("", "end", iid=f.id,
                              values=(i18n.severity(f.severity),
                                      i18n.category(f.category), i18n.localize_text(f.title),
-                                     i18n.status_label(f.status)),
+                                     status_text),
                              tags=(f.severity,))
         self._apply_env(result.env_checks)
         self._vault_scan_note = self._build_vault_scan_note(result)
@@ -646,10 +652,11 @@ class App:
         self.selected_finding = finding
         if not finding:
             return
+        status_text = i18n.t("status_excluded") if finding.excluded else i18n.status_label(finding.status)
         text = [i18n.localize_text(finding.title), "",
                 f"{i18n.t('col_sev')}: {i18n.severity(finding.severity)}    "
                 f"{i18n.t('col_cat')}: {i18n.category(finding.category)}    "
-                f"{i18n.t('col_status')}: {i18n.status_label(finding.status)}", "",
+                f"{i18n.t('col_status')}: {status_text}", "",
                 i18n.localize_text(finding.detail), ""]
         if finding.evidence:
             text.append("— " + i18n.t("detail_title") + " —")
@@ -662,7 +669,7 @@ class App:
         self.detail_text.delete("1.0", "end")
         self.detail_text.insert("1.0", "\n".join(text))
         self.detail_text.configure(state="disabled")
-        self.fix_one_btn.state(["!disabled"] if finding.fixable and finding.status not in ("已处理", "Resolved") else ["disabled"])
+        self._refresh_selection_buttons()
 
     @staticmethod
     def _build_vault_scan_note(result) -> str:
@@ -691,6 +698,54 @@ class App:
                 dot.configure(fg=color)
                 val.configure(text=label, fg=color)
 
+    def _refresh_selection_buttons(self):
+        """按当前选中的 finding 刷新「修复此项 / 排除此项」按钮。"""
+        f = getattr(self, "selected_finding", None)
+        busy = bool(getattr(self, "busy", False))
+        handled = (f is None) or (f.status in ("已处理", "Resolved"))
+        can_fix = bool(f is not None and f.fixable and not f.excluded and not handled and not busy)
+        can_excl = bool(f is not None and f.fixable and not handled and not busy)
+        self.fix_one_btn.state(["!disabled"] if can_fix else ["disabled"])
+        try:
+            self.exclude_btn.configure(text=i18n.t("unexclude_btn" if (f is not None and f.excluded)
+                                                   else "exclude_btn"))
+        except Exception:
+            pass
+        self.exclude_btn.state(["!disabled"] if can_excl else ["disabled"])
+
+    def on_exclude_selected(self):
+        """把当前 finding 排除出一键修复（再点一次可取消）。"""
+        f = getattr(self, "selected_finding", None)
+        if not f or not self.result or not f.fixable:
+            return
+        from . import exclusions
+
+        try:
+            if f.excluded:
+                exclusions.remove(f.id)
+                f.excluded = False
+                self.logger.info(f"已取消排除：{f.title}")
+            else:
+                exclusions.add(f.id, f.title)
+                f.excluded = True
+                self.logger.info(f"已排除（不参与一键修复）：{f.title}")
+        except Exception as exc:
+            messagebox.showerror("排除失败", f"无法保存排除清单：{exc}")
+            return
+
+        # 更新问题列表里的状态列
+        try:
+            if self.tree.exists(f.id):
+                self.tree.item(f.id, values=(i18n.severity(f.severity), i18n.category(f.category),
+                                             i18n.localize_text(f.title),
+                                             i18n.t("status_excluded") if f.excluded
+                                             else i18n.status_label(f.status)))
+        except Exception:
+            pass
+        # 重新计算「一键修复」按钮可用状态 / 当前选中项按钮
+        self._set_busy(False)
+        self._refresh_selection_buttons()
+
     # ------------------------------------------------------------------ 修复
     def on_fix_all(self):
         if not self.result or not self.result.fixable:
@@ -701,9 +756,11 @@ class App:
                 self.on_elevate()
             return
         n = len(self.result.fixable)
+        excluded_n = len(getattr(self.result, "excluded_findings", []) or [])
+        excluded_line = f"（另有 {excluded_n} 个已排除项不会处理）\n" if excluded_n else ""
         if not messagebox.askyesno(
                 "确认修复",
-                f"即将自动处置 {n} 个问题：\n\n"
+                f"即将自动处置 {n} 个问题：{excluded_line}\n"
                 "• 终止恶意进程\n• 删除恶意计划任务与启动项\n"
                 "• 隔离恶意文件（不直接删除，可在隔离区找回）\n"
                 "• 清除 Defender 排除项与策略篡改\n• 恢复 UAC 安全提示\n"
@@ -718,7 +775,7 @@ class App:
 
     def on_fix_selected(self):
         f = self.selected_finding
-        if not f or not self.result:
+        if not f or not self.result or f.excluded:
             return
         if not is_admin():
             if messagebox.askyesno("需要管理员权限", "修复需要管理员权限，是否立即提权重启？"):

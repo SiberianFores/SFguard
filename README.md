@@ -52,6 +52,7 @@ crypto-miner" family first seen on 2026-11-24, and repairs the system settings i
 | 扫盘（v1.3.0） | 异常读盘进程采样，并与保险库密钥/财税凭证比对命中 |
 | USB（v1.4.0） | U 盘/移动硬盘寄生：autorun.inf、离线重装注入（$OEM$/SetupComplete/unattend）、木马专有文件名、隐藏/双扩展名 PE、复合 USB 设备清单 |
 | exFAT（v1.4.2） | exFAT 卷更深层扫描、Android 安装包提示、脏卷 (DirtyBit) 与未分配空间检查 |
+| 修复排除（v1.4.3） | 「修复此项」旁「排除此项」：已排除项不参与一键修复 / --fix，持久化、可取消 |
 | 财税凭证（v1.3.0） | 保险库支持税号（GB32100 校验）与财税账号密码，纳入重点保护 |
 
 v1.3.0 起，「防护检查」并入**开始安全检查**主流程，不新增任何导航：
@@ -96,7 +97,7 @@ and starts it from there.*
 .\SFguard.exe --vault-add "qzo..."     # 加入本地加密保险库
 .\SFguard.exe --vault-list             # 列出保险库（掩码）
 .\SFguard.exe --vault-check            # 检查密钥是否明文外泄
-.\SFguard.exe --selftest               # 33 项内置自检
+.\SFguard.exe --selftest               # 35 项内置自检
 ```
 
 ## 目录 / Repository layout
@@ -154,7 +155,7 @@ with caution.*
 ## 校验 / Verify
 
 ```
-DBBB88DD5D8337104F330460315EB2D02798288F15D4D4E71E15F5DC1CFF66CC  SFguard.exe
+6F82F7D77B9F955A524138E6B9D6760633C03086F4696915B179A8AA41EE45C7  SFguard.exe
 ```
 
 完整清单见 [校验和.txt](校验和.txt)。
@@ -162,4 +163,4 @@ DBBB88DD5D8337104F330460315EB2D02798288F15D4D4E71E15F5DC1CFF66CC  SFguard.exe
 
 ---
 
-**Developer: SiberianFores · V1.4.2 · released 2026-11-26 (v1.0.0) / 2026-12-23 (v1.4.2)**
+**Developer: SiberianFores · V1.4.3 · released 2026-11-26 (v1.0.0) / 2026-12-24 (v1.4.3)**

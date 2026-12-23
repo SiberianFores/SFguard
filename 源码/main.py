@@ -292,6 +292,30 @@ def cmd_selftest(args) -> int:
           and any(i.startswith("usb-double") for i in _uids)
           and any(i.startswith("usb-oem-") for i in _uids))
 
+    # 2b. 排除项：不参与一键修复；清单可持久化
+    _ex_f = Finding("ex-test", "medium", "防御", "排除测试", "test", fixable=True)
+    _ex_r = ScanResult(); _ex_r.findings = [_ex_f]
+    _ok1 = len(_ex_r.fixable) == 1
+    _ex_f.excluded = True
+    check("排除项不参与一键修复", _ok1 and len(_ex_r.fixable) == 0)
+
+    from sfguard import exclusions as _exclusions
+    _old_pd = os.environ.get("PROGRAMDATA"); _old_la = os.environ.get("LOCALAPPDATA")
+    _ex_tmp = tempfile.mkdtemp(prefix="sfguard-excl-")
+    try:
+        os.environ["PROGRAMDATA"] = _ex_tmp
+        os.environ["LOCALAPPDATA"] = _ex_tmp
+        _exclusions.add("ex-test", "排除测试")
+        _ok_add = "ex-test" in _exclusions.load_ids()
+        _exclusions.remove("ex-test")
+        _ok_del = "ex-test" not in _exclusions.load_ids()
+        check("排除清单持久化", _ok_add and _ok_del)
+    finally:
+        if _old_pd is None: os.environ.pop("PROGRAMDATA", None)
+        else: os.environ["PROGRAMDATA"] = _old_pd
+        if _old_la is None: os.environ.pop("LOCALAPPDATA", None)
+        else: os.environ["LOCALAPPDATA"] = _old_la
+
     # 3. 隔离区（沙箱）
     tmp = tempfile.mkdtemp(prefix="sfguard-test-")
     victim = os.path.join(tmp, "NtSvcF753.exe")

@@ -2,7 +2,7 @@
 
 APP_NAME = "SFguard"
 APP_TITLE = "SFguard"
-APP_VERSION = "1.4.2"
+APP_VERSION = "1.4.3"
 APP_AUTHOR = "SiberianFores"
 
 __all__ = ["APP_NAME", "APP_TITLE", "APP_VERSION", "APP_AUTHOR"]

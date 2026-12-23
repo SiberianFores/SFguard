@@ -44,6 +44,7 @@ class Finding:
     params: dict = field(default_factory=dict)
     status: str = "待处理"
     fix_result: str = ""
+    excluded: bool = False
 
 
 @dataclass
@@ -83,7 +84,13 @@ class ScanResult:
 
     @property
     def fixable(self) -> list[Finding]:
-        return [f for f in self.findings if f.fixable and f.status != "已处理"]
+        # 用户「排除此项」的 finding 不参与一键修复 / --fix
+        return [f for f in self.findings
+                if f.fixable and f.status != "已处理" and not f.excluded]
+
+    @property
+    def excluded_findings(self) -> list[Finding]:
+        return [f for f in self.findings if f.excluded and f.status != "已处理"]
 
     def by_severity(self, sev: str) -> list[Finding]:
         return [f for f in self.findings if f.severity == sev]
@@ -486,6 +493,18 @@ class Scanner:
 
         self._dedupe_covered_paths()
         self.result.findings.sort(key=lambda f: (SEVERITY_ORDER.get(f.severity, 9), f.category, f.title))
+        try:
+            from .exclusions import load_ids as _load_excluded_ids
+            _xids = _load_excluded_ids()
+            if _xids:
+                for _f in self.result.findings:
+                    if _f.id in _xids:
+                        _f.excluded = True
+                _n = sum(1 for _f in self.result.findings if _f.excluded)
+                if _n:
+                    self.logger.info(f"已按排除清单跳过 {_n} 个问题项（不参与一键修复）")
+        except Exception as exc:
+            self.logger.warn(f"读取排除清单失败：{exc}")
         self.result.finished = time.time()
         self.result.stats = {
             "进程数": len(self.snap.processes),
