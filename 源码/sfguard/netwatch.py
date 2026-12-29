@@ -144,8 +144,8 @@ def is_suspicious_miner_connection(hit: dict) -> bool:
         return False
     return True
 
-def dns_pool_hits(logger: Logger) -> list[str]:
-    """从 DNS 缓存里找矿池域名。"""
+def dns_cache_hits(logger: Logger, needles) -> list[str]:
+    """从 DNS 缓存里找含指定子串的记录名称。"""
     rc, out, _ = run_cmd(["ipconfig", "/displaydns"], timeout=45)
     if not out:
         return []
@@ -154,9 +154,19 @@ def dns_pool_hits(logger: Logger) -> list[str]:
         low = line.lower()
         if "record name" in low or "记录名称" in low:
             value = line.split(":", 1)[-1].strip()
-            if value and any(p in value.lower() for p in POOL_DOMAIN_PATTERNS):
+            if value and any(p in value.lower() for p in needles):
                 names.add(value)
     return sorted(names)
+
+
+def dns_pool_hits(logger: Logger) -> list[str]:
+    """从 DNS 缓存里找矿池域名。"""
+    return dns_cache_hits(logger, POOL_DOMAIN_PATTERNS)
+
+
+def dns_armorsteal_hits(logger: Logger) -> list[str]:
+    """从 DNS 缓存里找假 OpenSpeedy / Armorsteal 的 C2 域名。"""
+    return dns_cache_hits(logger, ioc.ARMORSTEAL_DOMAINS + ioc.ARMORSTEAL_URL_PATTERNS)
 
 
 def cmdline_pool_hits(processes: list[dict]) -> list[dict]:

@@ -206,3 +206,38 @@ KNOWN_LEGIT_SERVICE_PATH_MARKERS = (
 BAD_FIREWALL_RULE_HINTS = (
     "ntsvcf753", "runtimebroker6a2d", "screenconnect", "anydesk",
 )
+
+
+# ---- 2026-12-30 新增：Armorsteal / 假 OpenSpeedy（v1.5.0）----
+# 来源：2026-12-29 QQ 邮箱 OpenSpeedy.v3.5.1j(3).zip 样本隔离分析
+ARMORSTEAL_TASK_NAMES = ("syscheck2", "syscheckx", "sysheal")
+ARMORSTEAL_DIR_MARKERS = (r"\windows\systemhealth\update",)
+ARMORSTEAL_FILE_NAMES = ("sysmon.py", "xm_handler.py")
+ARMORSTEAL_ARCHIVE_PREFIX = "openspeedy.v3.5.1j"
+ARMORSTEAL_LOG_NAMES = ("openspeedy-debug.log",)
+ARMORSTEAL_DOMAINS = (
+    "pymons.is", "pur.st", "phat.ph", "hellos.ws",
+    "inque.st", "univalley.top", "supertrap.net", "delete.is",
+)
+ARMORSTEAL_URL_PATTERNS = (
+    "openspeedy.app/__c2dbg",
+    "/downloadables/configf.json",
+    "xmrig-v2-3333.zip",
+)
+ARMORSTEAL_TASK_TOKENS = (
+    "systemhealth", "sysmon.py", "xm_handler.py",
+    "syscheck2", "syscheckx", "sysheal",
+)
+ARMORSTEAL_HASHES = {
+    "a47f66283993612a5df03fb41e980bf2509c2043f349ca7c1ae15684232ca0bb":
+        ("OpenSpeedy.v3.5.1j(3).zip", "假 OpenSpeedy（Armorsteal）投递包"),
+    "dd5d7548660e8b653cf6dee090d1a6cb3c15ba305da52df9b613aea7f49d3008":
+        ("OpenSpeedy.exe", "Armorsteal 投递器（150 MB 无签名）"),
+    "d3f928a9841ba0fe79183535653de99eeb7cdb4b5adbfa5d0475d0c9e4d6c6c9":
+        ("SysMon.py", "Armorsteal 后门 / 控制器（PyArmor）"),
+    "caa5175adfdbc0be9a5642a6388d759d3d183cf960e0ad7567c89022f174a356":
+        ("xm_handler.py", "Armorsteal XMRig 挖矿管理器（PyArmor）"),
+}
+KNOWN_HASHES.update(ARMORSTEAL_HASHES)
+BAD_DOMAINS = BAD_DOMAINS + ARMORSTEAL_DOMAINS
+SUSPICIOUS_PATH_PATTERNS = SUSPICIOUS_PATH_PATTERNS + ARMORSTEAL_DIR_MARKERS

@@ -225,6 +225,16 @@ _SEVERITY = {
 
 # 生成式文案的常见句式（英文渲染用）
 _TEXT_RULES = [
+    (r"发现 Armorsteal 后门/挖矿进程 \(PID (\d+)\)", r"Armorsteal backdoor/miner process (PID \1)"),
+    (r"发现 Armorsteal 计划任务「(.+?)」", r"Armorsteal scheduled task “\1”"),
+    (r"发现 Armorsteal 后门/挖矿目录 (.+)", r"Armorsteal backdoor/miner folder \1"),
+    (r"发现假 OpenSpeedy / Armorsteal 落地目录 (.+)", r"Fake OpenSpeedy / Armorsteal folder \1"),
+    (r"发现可疑 SystemHealth 目录 (.+)", r"Suspicious SystemHealth folder \1"),
+    (r"发现 Armorsteal 安装痕迹日志 (.+)", r"Armorsteal loader log \1"),
+    (r"发现疑似 Armorsteal 文件：(.+)", r"Suspected Armorsteal file: \1"),
+    (r"下载目录存在假 OpenSpeedy 投递包：(.+)", r"Fake OpenSpeedy (Armorsteal) package in Downloads: \1"),
+    (r"DNS 缓存中存在 Armorsteal C2 域名（(\d+) 个）", r"Armorsteal C2 domains in DNS cache (\1)"),
+    (r"发现 Armorsteal 进程的网络连接（PID (\d+)）", r"Armorsteal process network connection (PID \1)"),
     (r"发现已知恶意进程 (.+?) \(PID (\d+)\)", r"Known malicious process \1 (PID \2)"),
     (r"进程命令行含挖矿特征 \(PID (\d+)\)", r"Mining command line detected (PID \1)"),
     (r"进程从系统伪装目录运行 \(PID (\d+)\)", r"Process running from a masquerading folder (PID \1)"),

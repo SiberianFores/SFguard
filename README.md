@@ -1,10 +1,11 @@
 # SFguard
 
-**针对 2026-11-24 首次出现的「假 DDU 安装包 → 隐藏挖矿木马」的 Windows 体检、清理与修复工具。**
+**针对「假 DDU 安装包 → 隐藏挖矿木马」（2026-11）与「假 OpenSpeedy → Armorsteal 后门 / 窃密 / 挖矿」（2026-12）的 Windows 体检、清理与修复工具。**
 单文件、免安装、离线运行、不收集任何数据。
 
-*A single-file Windows tool that detects and cleans the "fake DDU installer → hidden
-crypto-miner" family first seen on 2026-11-24, and repairs the system settings it tampers with.*
+*A single-file Windows tool that detects and cleans the fake DDU installer / hidden
+crypto-miner family (2026-11) and the fake OpenSpeedy → Armorsteal backdoor / infostealer /
+miner family (2026-12), and repairs the system settings they tamper with.*
 
 ![中文界面](界面截图.png)
 
@@ -53,6 +54,7 @@ crypto-miner" family first seen on 2026-11-24, and repairs the system settings i
 | USB（v1.4.0） | U 盘/移动硬盘寄生：autorun.inf、离线重装注入（$OEM$/SetupComplete/unattend）、木马专有文件名、隐藏/双扩展名 PE、复合 USB 设备清单 |
 | exFAT（v1.4.2） | exFAT 卷更深层扫描、Android 安装包提示、脏卷 (DirtyBit) 与未分配空间检查 |
 | 修复排除（v1.4.3） | 「修复此项」旁「排除此项」：已排除项不参与一键修复 / --fix，持久化、可取消 |
+| Armorsteal（v1.5.0） | 假 OpenSpeedy 投递包：哈希、SystemHealth 落地目录、SysCheck2/SysCheckX 任务、7 个 C2 域名（443）、xm_handler 挖矿与 Defender 排除 |
 | 财税凭证（v1.3.0） | 保险库支持税号（GB32100 校验）与财税账号密码，纳入重点保护 |
 
 v1.3.0 起，「防护检查」并入**开始安全检查**主流程，不新增任何导航：
@@ -97,7 +99,7 @@ and starts it from there.*
 .\SFguard.exe --vault-add "qzo..."     # 加入本地加密保险库
 .\SFguard.exe --vault-list             # 列出保险库（掩码）
 .\SFguard.exe --vault-check            # 检查密钥是否明文外泄
-.\SFguard.exe --selftest               # 35 项内置自检
+.\SFguard.exe --selftest               # 38 项内置自检
 ```
 
 ## 目录 / Repository layout
@@ -155,7 +157,7 @@ with caution.*
 ## 校验 / Verify
 
 ```
-6F82F7D77B9F955A524138E6B9D6760633C03086F4696915B179A8AA41EE45C7  SFguard.exe
+6F475739E72260222EC38F4C5971CA8D98E616E0B91B615B3EE5F0C0CE089A58  SFguard.exe
 ```
 
 完整清单见 [校验和.txt](校验和.txt)。
@@ -163,4 +165,4 @@ with caution.*
 
 ---
 
-**Developer: SiberianFores · V1.4.3 · released 2026-11-26 (v1.0.0) / 2026-12-24 (v1.4.3)**
+**Developer: SiberianFores · V1.5.0 · released 2026-11-26 (v1.0.0) / 2026-12-30 (v1.5.0)**

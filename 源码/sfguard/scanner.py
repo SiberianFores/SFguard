@@ -610,6 +610,25 @@ class Scanner:
             lpath = path.lower()
             pid = p.get("ProcessId")
 
+            lcmd = cmd.lower()
+            armor_path = any(m in lpath for m in ioc.ARMORSTEAL_DIR_MARKERS)
+            armor_cmd = (("systemhealth" in lcmd and
+                          ("sysmon.py" in lcmd or "xm_handler.py" in lcmd))
+                         or any(_u in lcmd for _u in ioc.ARMORSTEAL_URL_PATTERNS))
+            if armor_path or armor_cmd:
+                bad_pids.add(pid)
+                self.add(
+                    id=f"proc-armorsteal-{pid}", severity="critical", category="进程",
+                    title=f"发现 Armorsteal 后门/挖矿进程 (PID {pid})",
+                    detail="进程位于 C:\\Windows\\SystemHealth\\Update（假 OpenSpeedy / Armorsteal "
+                           "的落地目录）。该家族包含远程控制后门 SysMon.py 和 XMRig 挖矿管理器 xm_handler.py。",
+                    evidence=f"{p.get('Name')} (PID {pid})\n路径: {path or '(未知)'}\n"
+                             f"命令行: {_mask_cmd(cmd)}",
+                    fixable=True, action="kill_process",
+                    params={"pid": pid, "name": p.get("Name"), "path": path},
+                )
+                continue
+
             if name in ioc.BAD_PROCESS_NAMES:
                 bad_pids.add(pid)
                 self.add(
@@ -703,6 +722,9 @@ class Scanner:
                       "screenconnect", "bot-ports", "8041", "14.16.27012.6"):
             if token in low:
                 hits.append(token)
+        for token in ioc.ARMORSTEAL_TASK_TOKENS + ioc.ARMORSTEAL_URL_PATTERNS + ioc.ARMORSTEAL_DOMAINS:
+            if token in low and token not in hits:
+                hits.append(token)
         return hits
 
     @staticmethod
@@ -729,6 +751,19 @@ class Scanner:
             state = t.get("state") or ""
             xml = t.get("xml") or ""
             full = f"{path}{name}"
+
+            if name.lower() in ioc.ARMORSTEAL_TASK_NAMES:
+                self.add(
+                    id=f"task-armorsteal-{name}", severity="critical", category="持久化",
+                    title=f"发现 Armorsteal 计划任务「{full}」",
+                    detail="该任务属于假 OpenSpeedy（Armorsteal）的持久化机制：SysCheck2 在登录时"
+                           "启动后门 SysMon.py；SysCheckX 以 SYSTEM 权限在开机 45 秒后启动 "
+                           "xm_handler.py（XMRig 挖矿管理器）；SysHeal 是该家族后续版本的同伙任务。",
+                    evidence=f"任务: {full}\n状态: {state}\n动作: {self._xml_command(xml)[:500]}",
+                    fixable=True, action="delete_task",
+                    params={"name": name, "path": path},
+                )
+                continue
 
             if name.lower() in ioc.BAD_TASK_NAMES:
                 self.add(
@@ -775,7 +810,9 @@ class Scanner:
         if not os.path.isdir(root):
             return
         tokens = (b"caches", b"pearlhash", b"ntsvcf753", b"runtimebroker6a2d",
-                  b"30e7a103", b"screenconnect", b"bot-ports")
+                  b"30e7a103", b"screenconnect", b"bot-ports",
+                  b"systemhealth", b"sysmon.py", b"xm_handler.py",
+                  b"syscheck2", b"syscheckx", b"sysheal")
         seen = set()
         try:
             for dirpath, _, names in os.walk(root):
@@ -1078,7 +1115,8 @@ class Scanner:
         ex_ext = pref.get("ExclusionExtension") or []
         dangerous_paths = [p for p in ex_paths if _dangerous_exclusion(p)]
         dangerous_procs = [p for p in ex_procs if os.path.basename(str(p)).lower() in ioc.BAD_PROCESS_NAMES
-                           or str(p).lower() in ("peakminer.exe", "lolminer.exe", "srbminer-multi.exe")]
+                           or str(p).lower() in ("peakminer.exe", "lolminer.exe", "srbminer-multi.exe",
+                                                 "xmrig.exe")]
         if dangerous_paths or dangerous_procs:
             self.add(
                 id="defender-exclusion", severity="critical", category="防御",
@@ -1231,7 +1269,25 @@ class Scanner:
     # ---- 网络
     def check_network(self) -> None:
         procs = {p.get("ProcessId"): p for p in self.snap.processes}
+        armor_net_seen = set()
         for n in self.snap.netstat:
+            _p0 = procs.get(n["pid"]) or {}
+            _path0 = (_p0.get("ExecutablePath") or "").lower()
+            if _path0 and any(m in _path0 for m in ioc.ARMORSTEAL_DIR_MARKERS) \
+                    and n["pid"] not in armor_net_seen:
+                armor_net_seen.add(n["pid"])
+                self.add(
+                    id=f"net-armorsteal-{n['pid']}", severity="critical", category="网络",
+                    title=f"发现 Armorsteal 进程的网络连接（PID {n['pid']}）",
+                    detail="该进程位于 C:\\Windows\\SystemHealth\\Update，"
+                           "是假 OpenSpeedy / Armorsteal 的后门或挖矿组件；"
+                           "该家族通过 HTTPS 443 轮询 7 个 C2 域名并下载 XMRig。",
+                    evidence=f"{n.get('state')} {n.get('local')} <-> {n.get('remote')}\n"
+                             f"PID {n['pid']} {_p0.get('Name', '')}\n{_p0.get('ExecutablePath', '')}",
+                    fixable=True, action="kill_process",
+                    params={"pid": n["pid"], "name": _p0.get("Name", ""),
+                            "path": _p0.get("ExecutablePath", "")},
+                )
             if n["state"].upper() == "LISTENING" and n["lport"] in ioc.REMOTE_CONTROL_PORTS:
                 p = procs.get(n["pid"]) or {}
                 self.add(
@@ -1289,6 +1345,7 @@ class Scanner:
         self._net_snapshot = netwatch.collect(self.snap.processes, self.logger)
         self._check_mining_ports()
         self._check_pool_dns()
+        self._check_armorsteal_dns()
         self._check_connection_history()
         self._check_exposure()
 
@@ -1368,6 +1425,23 @@ class Scanner:
                     if own else
                     "系统最近解析过矿池域名，说明本机近期与其发生过通信（可能是挖矿程序，也可能是浏览记录）。"),
             evidence="\n".join(domains[:8]),
+            fixable=True, action="flush_dns", params={},
+        )
+
+    def _check_armorsteal_dns(self) -> None:
+        try:
+            names = netwatch.dns_armorsteal_hits(self.logger)
+        except Exception as exc:
+            self.logger.warn(f"Armorsteal DNS 缓存检查失败：{exc}")
+            return
+        if not names:
+            return
+        self.add(
+            id="dns-armorsteal", severity="high", category="网络",
+            title=f"DNS 缓存中存在 Armorsteal C2 域名（{len(names)} 个）",
+            detail="系统最近解析过假 OpenSpeedy（Armorsteal）的 C2 域名。该家族通过 "
+                   "HTTPS 443 轮询 configf.json，并下载 XMRig 挖矿程序。",
+            evidence="\n".join(names[:8]),
             fixable=True, action="flush_dns", params={},
         )
 
@@ -1638,6 +1712,8 @@ class Scanner:
             except Exception:
                 pass
 
+        # Armorsteal（假 OpenSpeedy）落地目录、日志
+        self._check_armorsteal()
         # 特征文件组合
         self._check_artifacts()
         # Caches 下的八位随机子目录（本家族载荷目录特征）
@@ -1668,7 +1744,9 @@ class Scanner:
             size = os.path.getsize(path)
         except Exception:
             return None
-        if size > 120 * 1024 * 1024 or size == 0:
+        if size == 0:
+            return None
+        if size > 120 * 1024 * 1024 and "openspeedy" not in path.lower():
             return None
         digest = sha256_file(path)
         if digest:
@@ -1681,15 +1759,22 @@ class Scanner:
         name = os.path.basename(path).lower()
         low = path.lower()
         ext = os.path.splitext(name)[1]
-        suspicious_name = name in ioc.BAD_PROCESS_NAMES or name in ioc.SUSPICIOUS_FILE_NAMES
+        armor_name = name in ioc.ARMORSTEAL_FILE_NAMES
+        armor_archive = name.startswith(ioc.ARMORSTEAL_ARCHIVE_PREFIX) and ext == ".zip"
+        armor_in_dir = any(m in low for m in ioc.ARMORSTEAL_DIR_MARKERS)
+        armor_related = armor_name or armor_archive or armor_in_dir
+        suspicious_name = (name in ioc.BAD_PROCESS_NAMES or name in ioc.SUSPICIOUS_FILE_NAMES
+                           or armor_name)
         in_ioc_dir = any(m in low for m in ioc.IOC_DIR_MARKERS)
-        look_like_payload = ext in (".exe", ".dll", ".sys") and (
-            in_ioc_dir or suspicious_name or
+        look_like_payload = ext in (".exe", ".dll", ".sys", ".py") and (
+            in_ioc_dir or suspicious_name or armor_related or
+            ("\\openspeedy.v3.5.1\\" in low) or
             ("\\programdata\\" in low and re.search(r"\\[0-9a-f]{8}\\", low))
         )
         should_hash = look_like_payload or (suspicious_name and ext in (".zip", ".exe", ".dll")) \
             or (in_ioc_dir and ext in (".ps1", ".cmd", ".bat", ".js", ".vbs", ".src")) \
-            or (name.startswith("ddu-") and ext == ".zip")
+            or (name.startswith("ddu-") and ext == ".zip") \
+            or armor_archive or armor_related
         if not should_hash:
             return
         # 保险库排除：命中自己密钥的文件不参与查杀，避免误删配置
@@ -1726,6 +1811,19 @@ class Scanner:
                 params={"path": path, "reason": "投毒包成员"},
             )
             return
+        # Armorsteal 文件名 / 位置：哈希可能因新变种未命中
+        if armor_name or armor_archive or armor_in_dir:
+            self.add(
+                id=f"armorsteal-file-{digest[:12]}", severity="critical" if armor_in_dir or armor_name else "high",
+                category="文件",
+                title=f"发现疑似 Armorsteal 文件：{os.path.basename(path)}",
+                detail="位于假 OpenSpeedy（Armorsteal）的落地目录，或使用了该家族的投递包/"
+                       "后门脚本文件名；哈希未命中已知库，可能是新变种，建议立即隔离并复核。",
+                evidence=f"路径: {path}\nSHA-256: {digest}\n大小: {human_size(os.path.getsize(path))}",
+                fixable=True, action="quarantine_path",
+                params={"path": path, "reason": "Armorsteal 可疑文件"},
+            )
+            return
         # 未命中哈希，但位置/名称高度可疑
         if in_ioc_dir or name in ioc.BAD_PROCESS_NAMES:
             self.add(
@@ -1735,6 +1833,67 @@ class Scanner:
                 evidence=f"路径: {path}\nSHA-256: {digest}\n大小: {human_size(os.path.getsize(path))}",
                 fixable=True, action="quarantine_path",
                 params={"path": path, "reason": "可疑位置/名称"},
+            )
+
+    def _check_armorsteal(self) -> None:
+        """Armorsteal（假 OpenSpeedy）的落地目录与日志。"""
+        sysroot = os.environ.get("SystemRoot", r"C:\Windows")
+        base = os.path.join(sysroot, "SystemHealth")
+        upd = os.path.join(base, "Update")
+        if os.path.isdir(upd):
+            names: list[str] = []
+            try:
+                for _dp, _dn, _fn in os.walk(upd):
+                    for _n in _fn:
+                        names.append(os.path.relpath(os.path.join(_dp, _n), upd))
+            except Exception:
+                pass
+            low_names = {n.lower() for n in names}
+            has_script = "sysmon.py" in low_names or "xm_handler.py" in low_names
+            has_runtime = any("pyarmor_runtime" in n for n in low_names) or \
+                any(n.endswith(("python.exe", "python311.dll")) for n in low_names)
+            if has_script or has_runtime or names:
+                self.add(
+                    id="armorsteal-dir", severity="critical" if has_script or has_runtime else "high",
+                    category="持久化",
+                    title=f"发现假 OpenSpeedy / Armorsteal 落地目录 {upd}",
+                    detail="该目录是 2026-12 假 OpenSpeedy（Armorsteal）的载荷目录：包含自带 Python 3.11 "
+                           "运行时、PyArmor 保护的 SysMon.py（远控后门）和 xm_handler.py（XMRig 挖矿管理器）。",
+                    evidence=f"目录: {upd}\n" + "\n".join(names[:20]),
+                    fixable=True, action="quarantine_path",
+                    params={"path": upd, "reason": "Armorsteal 后门/挖矿目录"},
+                )
+            else:
+                self.add(
+                    id="armorsteal-dir-empty", severity="medium", category="持久化",
+                    title=f"发现可疑 SystemHealth 目录 {upd}",
+                    detail="该目录名称与 Armorsteal 的落地目录一致（当前为空或缺少关键文件）。",
+                    evidence=upd, fixable=True, action="quarantine_path",
+                    params={"path": upd, "reason": "Armorsteal 相关目录"},
+                )
+        elif os.path.isdir(base):
+            self.add(
+                id="armorsteal-base-dir", severity="medium", category="持久化",
+                title=f"发现可疑 SystemHealth 目录 {base}",
+                detail="该目录名称与假 OpenSpeedy（Armorsteal）的落地目录一致。",
+                evidence=base, fixable=True, action="quarantine_path",
+                params={"path": base, "reason": "Armorsteal 相关目录"},
+            )
+
+        # loader / debug logs（路径特征，不是通用文件）
+        cands = [os.path.join(os.environ.get("TEMP", ""), n) for n in ioc.ARMORSTEAL_LOG_NAMES]
+        cands.append(os.path.join(sysroot, "Temp", "openspeedy-debug.log"))
+        seen = set()
+        for p in cands:
+            if not p or p.lower() in seen or not os.path.isfile(p):
+                continue
+            seen.add(p.lower())
+            self.add(
+                id=f"armorsteal-log-{os.path.basename(p)}", severity="high", category="文件",
+                title=f"发现 Armorsteal 安装痕迹日志 {p}",
+                detail="文件名为 openspeedy-debug.log，是假 OpenSpeedy / Armorsteal 投递器的调试日志。",
+                evidence=p, fixable=True, action="quarantine_path",
+                params={"path": p, "reason": "Armorsteal 日志"},
             )
 
     def _check_caches_hexdirs(self) -> None:
@@ -1835,6 +1994,27 @@ class Scanner:
                         fixable=True, action="quarantine_path",
                         params={"path": entry.path, "reason": "假 DDU 投毒包"},
                     )
+        # Armorsteal / 假 OpenSpeedy 的投递包（下载目录）
+        if os.path.isdir(dl):
+            for entry in os.scandir(dl):
+                low = entry.name.lower()
+                if low.startswith(ioc.ARMORSTEAL_ARCHIVE_PREFIX) and low.endswith(".zip"):
+                    if any(f.params.get("path") == entry.path for f in self.result.findings):
+                        continue
+                    digest = self._hash(entry.path)
+                    known = ioc.KNOWN_HASHES.get(digest or "")
+                    self.add(
+                        id=f"armorsteal-residue-{entry.name}", severity="critical" if known else "high",
+                        category="残留",
+                        title=f"下载目录存在假 OpenSpeedy 投递包：{entry.name}",
+                        detail=("哈希命中已知 Armorsteal 投递包，请立即隔离。" if known
+                               else "文件名与假 OpenSpeedy（Armorsteal）投递包一致，哈希未命中已知库，"
+                                    "建议上传 VirusTotal 复核后删除。"),
+                        evidence=f"路径: {entry.path}\nSHA-256: {digest or '(未计算)'}",
+                        fixable=True, action="quarantine_path",
+                        params={"path": entry.path, "reason": "假 OpenSpeedy / Armorsteal 投递包"},
+                    )
+
         # WinRing0 驱动
         wd = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "drivers", "WinRing0x64.sys")
         if os.path.exists(wd):

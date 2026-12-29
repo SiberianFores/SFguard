@@ -316,6 +316,35 @@ def cmd_selftest(args) -> int:
         if _old_la is None: os.environ.pop("LOCALAPPDATA", None)
         else: os.environ["LOCALAPPDATA"] = _old_la
 
+    # 2c. Armorsteal（假 OpenSpeedy）检测
+    _arm_hashes = {
+        "a47f66283993612a5df03fb41e980bf2509c2043f349ca7c1ae15684232ca0bb",
+        "dd5d7548660e8b653cf6dee090d1a6cb3c15ba305da52df9b613aea7f49d3008",
+        "d3f928a9841ba0fe79183535653de99eeb7cdb4b5adbfa5d0475d0c9e4d6c6c9",
+        "caa5175adfdbc0be9a5642a6388d759d3d183cf960e0ad7567c89022f174a356",
+    }
+    check("Armorsteal 哈希已入库", all(h in ioc.KNOWN_HASHES for h in _arm_hashes))
+    _arm_tmp = tempfile.mkdtemp(prefix="sfguard-arm-")
+    os.makedirs(os.path.join(_arm_tmp, "SystemHealth", "Update"))
+    with open(os.path.join(_arm_tmp, "SystemHealth", "Update", "SysMon.py"),
+              "w", encoding="utf-8") as _af:
+        _af.write("# test")
+    _arm_sc = Scanner(Logger(echo=False))
+    _old_sr = os.environ.get("SystemRoot")
+    try:
+        os.environ["SystemRoot"] = _arm_tmp
+        _arm_sc._check_armorsteal()
+    finally:
+        if _old_sr is None:
+            os.environ.pop("SystemRoot", None)
+        else:
+            os.environ["SystemRoot"] = _old_sr
+    check("Armorsteal 落地目录检测",
+          any(f.id == "armorsteal-dir" for f in _arm_sc.result.findings))
+    check("Armorsteal 计划任务特征",
+          "sysmon.py" in _arm_sc._task_xml_hits(
+              "<Arguments>python.exe SysMon.py</Arguments>"))
+
     # 3. 隔离区（沙箱）
     tmp = tempfile.mkdtemp(prefix="sfguard-test-")
     victim = os.path.join(tmp, "NtSvcF753.exe")
