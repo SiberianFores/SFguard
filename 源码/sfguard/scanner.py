@@ -479,6 +479,7 @@ class Scanner:
             ("密钥", self.check_keys),
             ("文件", self.check_files),
             ("残留", self.check_residue),
+            ("下载史", self.check_download_history),
             ("环境", self.check_environment),
             ("防护", self.check_guard),
             ("USB", self.check_usb),
@@ -1768,7 +1769,7 @@ class Scanner:
         in_ioc_dir = any(m in low for m in ioc.IOC_DIR_MARKERS)
         look_like_payload = ext in (".exe", ".dll", ".sys", ".py") and (
             in_ioc_dir or suspicious_name or armor_related or
-            ("\\openspeedy.v3.5.1\\" in low) or
+            (ioc.ARMORSTEAL_ARCHIVE_PREFIX in low) or
             ("\\programdata\\" in low and re.search(r"\\[0-9a-f]{8}\\", low))
         )
         should_hash = look_like_payload or (suspicious_name and ext in (".zip", ".exe", ".dll")) \
@@ -1974,6 +1975,46 @@ class Scanner:
             shown += 1
             if shown >= 5:
                 break
+
+    def check_download_history(self) -> None:
+        """只读读取浏览器下载历史，记录来自假 OpenSpeedy 网站的下载证据。
+
+        只给证据线索，不把“曾经下载”直接等同于“已经执行/感染”；
+        不删除浏览器历史，也不把下载记录标记成可一键修复。
+        """
+        from .downloadhistory import scan_armorsteal_downloads
+
+        try:
+            hits = scan_armorsteal_downloads(self.logger)
+        except Exception as exc:
+            self.logger.warn(f"浏览器下载历史检查跳过：{exc}")
+            return
+
+        groups: dict[tuple[str, str], list[dict]] = {}
+        for hit in hits:
+            groups.setdefault((hit["browser"], hit["profile"]), []).append(hit)
+
+        for (browser, profile), rows in sorted(groups.items()):
+            evidence_lines = [f"{browser} / {profile}：{len(rows)} 条匹配记录"]
+            for row in rows[:5]:
+                evidence_lines.append(
+                    f"{row.get('when', '')}  {row.get('name', '')}  "
+                    f"（下载 ID {row.get('download_id', '')}）"
+                )
+                evidence_lines.append(f"文件: {row.get('path') or '(路径未知)'}")
+                evidence_lines.append(f"匹配来源: {' | '.join(row.get('urls', [])[:4])}")
+            if len(rows) > 5:
+                evidence_lines.append(f"另有 {len(rows) - 5} 条匹配记录未展开。")
+            self.add(
+                id=f"browser-download-armorsteal-{browser}-{profile}".lower(),
+                severity="high", category="残留",
+                title=f"发现从假 OpenSpeedy 网站下载过文件（{browser} / {profile}，{len(rows)} 条）",
+                detail="浏览器下载历史中有记录来自 openspeedy.app 或其下载域名 delete.is。"
+                       "这只证明曾经下载过相关文件，不等于文件已经运行，更不能单独证明已被感染；"
+                       "请核对原下载文件是否还在、是否执行过。",
+                evidence="\n".join(evidence_lines)[:4000],
+                fixable=False,
+            )
 
     # ---- 残留
     def check_residue(self) -> None:

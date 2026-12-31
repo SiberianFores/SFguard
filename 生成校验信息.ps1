@@ -22,7 +22,9 @@ $sha = [System.Security.Cryptography.SHA256]::Create()
 $bytes = [System.Text.Encoding]::UTF8.GetBytes(($entries -join "`n"))
 $tree = ($sha.ComputeHash($bytes) | ForEach-Object { $_.ToString("X2") }) -join ''
 
-Write-Host "版本号            : V1.0.0"
+$versionLine = (Select-String -Path (Join-Path $src 'sfguard\__init__.py') -Pattern '^APP_VERSION').Line
+$version = if ($versionLine -match '"([^"]+)"') { $Matches[1] } else { '未知' }
+Write-Host "版本号            : V$version"
 Write-Host "源程序行数        : $loc"
 Write-Host "源码文件数        : $($files.Count)"
 if (Test-Path $exe) {

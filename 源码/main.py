@@ -320,6 +320,12 @@ def cmd_selftest(args) -> int:
     _arm_hashes = {
         "a47f66283993612a5df03fb41e980bf2509c2043f349ca7c1ae15684232ca0bb",
         "dd5d7548660e8b653cf6dee090d1a6cb3c15ba305da52df9b613aea7f49d3008",
+        "c65f1c13f5848e7ba53511be0e42a14efcc0388ba600be475b73806388939d5c",
+        "57db14e684079f7d597a7821749551dd8b21ad8c963bb1adf401d85e83241b39",
+        "6103b299cd978a928574e95864065da915e28dd63642f142f816678275c283af",
+        "aa8506ab87db1cc27f1bbfb4bbe2fa911bf7ccb22007435cd716a28ec1cca57c",
+        "da3e6e6b8dff2745d3b0d6fcdd3fea42849a217cbdd2e1bb2aac1d024832db4e",
+        "6a414969ba084237020d136a5cd96d1f9b0dd75dda674901275344cbfd765622",
         "d3f928a9841ba0fe79183535653de99eeb7cdb4b5adbfa5d0475d0c9e4d6c6c9",
         "caa5175adfdbc0be9a5642a6388d759d3d183cf960e0ad7567c89022f174a356",
     }
@@ -344,6 +350,78 @@ def cmd_selftest(args) -> int:
     check("Armorsteal 计划任务特征",
           "sysmon.py" in _arm_sc._task_xml_hits(
               "<Arguments>python.exe SysMon.py</Arguments>"))
+
+    # 假站轮换后的新归档名（OpenSpeedy.v3.6.1an.zip）也走文件名兜底检测
+    _arm_zip = os.path.join(_arm_tmp, "OpenSpeedy.v3.6.1an.zip")
+    with open(_arm_zip, "wb") as _af:
+        _af.write(b"PK-fake-armorsteal-archive")
+    _arm_zip_sc = Scanner(Logger(echo=False))
+    _arm_zip_sc._inspect_file(_arm_zip)
+    check("Armorsteal 新归档名兜底",
+          any(f.id.startswith("armorsteal-file-") for f in _arm_zip_sc.result.findings),
+          str([f.title for f in _arm_zip_sc.result.findings])[:160])
+
+    # 2d. 浏览器下载历史：只读临时 Chromium History；命中 openspeedy.app→delete.is，
+    # QQ 邮箱下载与仅访问记录都不得误报。
+    import shutil
+    import sqlite3
+
+    _dl_tmp = tempfile.mkdtemp(prefix="sfguard-dlhist-")
+    _dl_old_local, _dl_old_app = os.environ.get("LOCALAPPDATA"), os.environ.get("APPDATA")
+    try:
+        _dl_profile = os.path.join(_dl_tmp, "Microsoft", "Edge", "User Data", "Default")
+        os.makedirs(_dl_profile)
+        _dl_db = os.path.join(_dl_profile, "History")
+        _dl_con = sqlite3.connect(_dl_db)
+        _dl_con.execute("CREATE TABLE downloads (id INTEGER PRIMARY KEY, current_path TEXT, "
+                        "start_time INTEGER, tab_url TEXT)")
+        _dl_con.execute("CREATE TABLE downloads_url_chains "
+                        "(id INTEGER, chain_index INTEGER, url TEXT)")
+        _dl_con.execute("CREATE TABLE urls (id INTEGER PRIMARY KEY, url TEXT, title TEXT)")
+        _dl_con.execute("INSERT INTO downloads VALUES (1, ?, ?, ?)",
+                        (r"C:\Users\test\Downloads\OpenSpeedy.v3.6.1an.zip", 13400000000000000,
+                         "https://openspeedy.app/zh/downloads.html"))
+        _dl_con.execute("INSERT INTO downloads_url_chains VALUES (1, 0, ?)",
+                        ("https://openspeedy.app/zh/downloads.html",))
+        _dl_con.execute("INSERT INTO downloads_url_chains VALUES (1, 1, ?)",
+                        ("https://delete.is/eh6mhtfnmx/OpenSpeedy.v3.6.1an.zip",))
+        _dl_con.execute("INSERT INTO downloads VALUES (2, ?, ?, ?)",
+                        (r"C:\Users\test\Downloads\OpenSpeedy.v3.5.1j(3).zip", 13400000000000000,
+                         "https://wx.mail.qq.com/home/index"))
+        _dl_con.execute("INSERT INTO downloads_url_chains VALUES (2, 0, ?)",
+                        ("https://wx.mail.qq.com/attach/download?name=OpenSpeedy.v3.5.1j(3).zip",))
+        _dl_con.execute("INSERT INTO urls VALUES (1, ?, ?)",
+                        ("https://openspeedy.app/zh/downloads.html", "OpenSpeedy 下载"))
+        _dl_con.commit()
+        _dl_con.close()
+        os.environ["LOCALAPPDATA"] = _dl_tmp
+        os.environ["APPDATA"] = _dl_tmp
+
+        from sfguard.downloadhistory import scan_armorsteal_downloads
+
+        _dl_hits = scan_armorsteal_downloads(Logger(echo=False))
+        _dl_hit_ok = (len(_dl_hits) == 1 and _dl_hits[0]["download_id"] == 1
+                      and _dl_hits[0]["browser"] == "Microsoft Edge"
+                      and any("openspeedy.app" in u for u in _dl_hits[0]["urls"])
+                      and any("delete.is" in u for u in _dl_hits[0]["urls"]))
+        check("浏览器下载历史命中假站", _dl_hit_ok, str(_dl_hits)[:200])
+        _dl_sc = Scanner(Logger(echo=False))
+        _dl_sc.check_download_history()
+        _dl_finding_ok = any(f.id.startswith("browser-download-armorsteal-")
+                             and f.severity == "high" and not f.fixable
+                             for f in _dl_sc.result.findings)
+        check("下载历史 finding 记录且不自动修复", _dl_finding_ok,
+              str([f.title for f in _dl_sc.result.findings])[:180])
+    finally:
+        if _dl_old_local is None:
+            os.environ.pop("LOCALAPPDATA", None)
+        else:
+            os.environ["LOCALAPPDATA"] = _dl_old_local
+        if _dl_old_app is None:
+            os.environ.pop("APPDATA", None)
+        else:
+            os.environ["APPDATA"] = _dl_old_app
+        shutil.rmtree(_dl_tmp, ignore_errors=True)
 
     # 3. 隔离区（沙箱）
     tmp = tempfile.mkdtemp(prefix="sfguard-test-")

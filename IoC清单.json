@@ -230,5 +230,103 @@
       "SqlSetupBootstrapper.dll"
     ],
     "device_hint": "同一 USB 复合设备同时呈现 Keyboard/HIDClass 与 DiskDrive/USBSTOR 子设备"
+  },
+  "armorsteal": {
+    "note": "假 OpenSpeedy / Armorsteal：v1.5.0 加入；v1.5.1 补充 2026-12-31 假站当前样本与 3.6.1 轮换哈希",
+    "fake_site": "openspeedy.app",
+    "download_host": "delete.is",
+    "last_verified_sample": {
+      "url": "https://delete.is/eh6mhtfnmx/OpenSpeedy.v3.6.1an.zip",
+      "date": "2026-12-31",
+      "zip_sha256": "da3e6e6b8dff2745d3b0d6fcdd3fea42849a217cbdd2e1bb2aac1d024832db4e",
+      "exe_sha256": "6a414969ba084237020d136a5cd96d1f9b0dd75dda674901275344cbfd765622"
+    },
+    "hashes": [
+      {
+        "sha256": "A47F66283993612A5DF03FB41E980BF2509C2043F349CA7C1AE15684232CA0BB",
+        "name": "OpenSpeedy.v3.5.1j(3).zip",
+        "note": "用户邮件附件（2026-12-29），Mail 来源",
+        "malicious": true
+      },
+      {
+        "sha256": "DD5D7548660E8B653CF6DEE090D1A6CB3C15BA305DA52DF9B613AEA7F49D3008",
+        "name": "OpenSpeedy.exe",
+        "note": "3.5.1j，150,785,024 B，无签名",
+        "malicious": true
+      },
+      {
+        "sha256": "C65F1C13F5848E7BA53511BE0E42A14EFCC0388BA600BE475B73806388939D5C",
+        "name": "OpenSpeedy.v3.6.1m.zip",
+        "note": "假站 2026-12-29 投放，现链接 404",
+        "malicious": true
+      },
+      {
+        "sha256": "57DB14E684079F7D597A7821749551DD8B21AD8C963BB1ADF401D85E83241B39",
+        "name": "OpenSpeedy.exe",
+        "note": "3.6.1m，157,253,120 B，无签名",
+        "malicious": true
+      },
+      {
+        "sha256": "6103B299CD978A928574E95864065DA915E28DD63642F142F816678275C283AF",
+        "name": "OpenSpeedy.v3.6.1al.zip",
+        "note": "假站 2026-12-31 07:06 当前文件",
+        "malicious": true
+      },
+      {
+        "sha256": "AA8506AB87DB1CC27F1BBFB4BBE2FA911BF7CCB22007435CD716A28EC1CCA57C",
+        "name": "OpenSpeedy.exe",
+        "note": "3.6.1al，127,704,576 B，无签名",
+        "malicious": true
+      },
+      {
+        "sha256": "DA3E6E6B8DFF2745D3B0D6FCDD3FEA42849A217CBDD2E1BB2AAC1D024832DB4E",
+        "name": "OpenSpeedy.v3.6.1an.zip",
+        "note": "假站 2026-12-31 10:32 当前文件",
+        "malicious": true
+      },
+      {
+        "sha256": "6A414969BA084237020D136A5CD96D1F9B0DD75DDA674901275344CBFD765622",
+        "name": "OpenSpeedy.exe",
+        "note": "3.6.1an，179,029,504 B，无签名",
+        "malicious": true
+      },
+      {
+        "sha256": "D3F928A9841BA0FE79183535653DE99EEB7CDB4B5ADBFA5D0475D0C9E4D6C6C9",
+        "name": "SysMon.py",
+        "note": "3.5.1j / 3.6.1an 两轮释放件相同；PyArmor",
+        "malicious": true
+      },
+      {
+        "sha256": "CAA5175ADFDBC0BE9A5642A6388D759D3D183CF960E0AD7567C89022F174A356",
+        "name": "xm_handler.py",
+        "note": "3.5.1j / 3.6.1an 两轮释放件相同；PyArmor",
+        "malicious": true
+      }
+    ],
+    "domains": [
+      "pymons.is",
+      "pur.st",
+      "phat.ph",
+      "hellos.ws",
+      "inque.st",
+      "univalley.top",
+      "supertrap.net",
+      "delete.is"
+    ],
+    "urls": [
+      "https://openspeedy.app/__c2dbg",
+      "https://openspeedy.app/for-ai-agents/facts.json",
+      "https://delete.is/o6rj21ik24/xmrig-v2-3333.zip"
+    ],
+    "paths": [
+      "C:\\Windows\\SystemHealth\\Update",
+      "%TEMP%\\openspeedy-debug.log"
+    ],
+    "scheduled_tasks": [
+      "SysCheck2",
+      "SysCheckX",
+      "SysHeal"
+    ],
+    "download_history_detection": "Chromium/Edge History：host=openspeedy.app；或 host=delete.is 且路径包含 OpenSpeedy。只记录曾下载线索（不自动修复），普通访问不算。"
   }
 }

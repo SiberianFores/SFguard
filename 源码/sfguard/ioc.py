@@ -208,12 +208,15 @@ BAD_FIREWALL_RULE_HINTS = (
 )
 
 
-# ---- 2026-12-30 新增：Armorsteal / 假 OpenSpeedy（v1.5.0）----
-# 来源：2026-12-29 QQ 邮箱 OpenSpeedy.v3.5.1j(3).zip 样本隔离分析
+# ---- 2026-12-30 新增：Armorsteal / 假 OpenSpeedy（v1.5.0；v1.5.1 补充假站轮换样本）----
+# 来源：2026-12-29 QQ 邮箱 OpenSpeedy.v3.5.1j(3).zip 隔离分析；2026-12-31 假站当前
+# OpenSpeedy.v3.6.1an.zip 无外网 Wine 隔离复验（释放的 SysMon.py/xm_handler.py 哈希相同）
 ARMORSTEAL_TASK_NAMES = ("syscheck2", "syscheckx", "sysheal")
 ARMORSTEAL_DIR_MARKERS = (r"\windows\systemhealth\update",)
 ARMORSTEAL_FILE_NAMES = ("sysmon.py", "xm_handler.py")
-ARMORSTEAL_ARCHIVE_PREFIX = "openspeedy.v3.5.1j"
+# 假站轮换过的文件名：OpenSpeedy.v3.5.1j(3).zip / v3.6.1m / v3.6.1al / v3.6.1an。
+# 官方 Release 用 "OpenSpeedy-3.x.x-portable-signed.zip"（连字符），不使用这个 ".v3." 模式。
+ARMORSTEAL_ARCHIVE_PREFIX = "openspeedy.v3."
 ARMORSTEAL_LOG_NAMES = ("openspeedy-debug.log",)
 ARMORSTEAL_DOMAINS = (
     "pymons.is", "pur.st", "phat.ph", "hellos.ws",
@@ -224,6 +227,11 @@ ARMORSTEAL_URL_PATTERNS = (
     "/downloadables/configf.json",
     "xmrig-v2-3333.zip",
 )
+# The fake OpenSpeedy site and the file host its current download button points to.
+# The file host is checked only for OpenSpeedy-named downloads; it is not an IoC
+# for every unrelated download and is never used for automatic quarantine.
+ARMORSTEAL_DOWNLOAD_HOSTS = ("openspeedy.app",)
+ARMORSTEAL_DOWNLOAD_MIRROR_HOSTS = ("delete.is",)
 ARMORSTEAL_TASK_TOKENS = (
     "systemhealth", "sysmon.py", "xm_handler.py",
     "syscheck2", "syscheckx", "sysheal",
@@ -232,7 +240,19 @@ ARMORSTEAL_HASHES = {
     "a47f66283993612a5df03fb41e980bf2509c2043f349ca7c1ae15684232ca0bb":
         ("OpenSpeedy.v3.5.1j(3).zip", "假 OpenSpeedy（Armorsteal）投递包"),
     "dd5d7548660e8b653cf6dee090d1a6cb3c15ba305da52df9b613aea7f49d3008":
-        ("OpenSpeedy.exe", "Armorsteal 投递器（150 MB 无签名）"),
+        ("OpenSpeedy.exe", "Armorsteal 投递器（3.5.1j，150,785,024 B 无签名）"),
+    "c65f1c13f5848e7ba53511be0e42a14efcc0388ba600be475b73806388939d5c":
+        ("OpenSpeedy.v3.6.1m.zip", "假 OpenSpeedy（Armorsteal）投递包（假站 2026-12-29）"),
+    "57db14e684079f7d597a7821749551dd8b21ad8c963bb1adf401d85e83241b39":
+        ("OpenSpeedy.exe", "Armorsteal 投递器（3.6.1m，157,253,120 B 无签名）"),
+    "6103b299cd978a928574e95864065da915e28dd63642f142f816678275c283af":
+        ("OpenSpeedy.v3.6.1al.zip", "假 OpenSpeedy（Armorsteal）投递包（假站 2026-12-31 07:06）"),
+    "aa8506ab87db1cc27f1bbfb4bbe2fa911bf7ccb22007435cd716a28ec1cca57c":
+        ("OpenSpeedy.exe", "Armorsteal 投递器（3.6.1al，127,704,576 B 无签名）"),
+    "da3e6e6b8dff2745d3b0d6fcdd3fea42849a217cbdd2e1bb2aac1d024832db4e":
+        ("OpenSpeedy.v3.6.1an.zip", "假 OpenSpeedy（Armorsteal）投递包（假站 2026-12-31 10:32）"),
+    "6a414969ba084237020d136a5cd96d1f9b0dd75dda674901275344cbfd765622":
+        ("OpenSpeedy.exe", "Armorsteal 投递器（3.6.1an，179,029,504 B 无签名）"),
     "d3f928a9841ba0fe79183535653de99eeb7cdb4b5adbfa5d0475d0c9e4d6c6c9":
         ("SysMon.py", "Armorsteal 后门 / 控制器（PyArmor）"),
     "caa5175adfdbc0be9a5642a6388d759d3d183cf960e0ad7567c89022f174a356":

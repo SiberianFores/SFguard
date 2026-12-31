@@ -54,7 +54,8 @@ miner family (2026-12), and repairs the system settings they tamper with.*
 | USB（v1.4.0） | U 盘/移动硬盘寄生：autorun.inf、离线重装注入（$OEM$/SetupComplete/unattend）、木马专有文件名、隐藏/双扩展名 PE、复合 USB 设备清单 |
 | exFAT（v1.4.2） | exFAT 卷更深层扫描、Android 安装包提示、脏卷 (DirtyBit) 与未分配空间检查 |
 | 修复排除（v1.4.3） | 「修复此项」旁「排除此项」：已排除项不参与一键修复 / --fix，持久化、可取消 |
-| Armorsteal（v1.5.0） | 假 OpenSpeedy 投递包：哈希、SystemHealth 落地目录、SysCheck2/SysCheckX 任务、7 个 C2 域名（443）、xm_handler 挖矿与 Defender 排除 |
+| Armorsteal（v1.5.0 / v1.5.1） | 假 OpenSpeedy 投递包：假站轮换样本哈希、SystemHealth 落地目录、SysCheck2/SysCheckX 任务、7 个 C2 域名（443）、xm_handler 挖矿与 Defender 排除 |
+| 下载历史（v1.5.1） | 只读检查 Chromium 系浏览器下载历史：命中来自 `openspeedy.app`，或 `delete.is` 上 `OpenSpeedy…zip` 的下载时记录为高危证据；普通访问不算，不自动修复 |
 | 财税凭证（v1.3.0） | 保险库支持税号（GB32100 校验）与财税账号密码，纳入重点保护 |
 
 v1.3.0 起，「防护检查」并入**开始安全检查**主流程，不新增任何导航：
@@ -66,7 +67,7 @@ v1.3.0 起，「防护检查」并入**开始安全检查**主流程，不新增
 工具**不会硬删**（会破坏内核完整性导致蓝屏），而是登记到
 `PendingFileRenameOperations`，并明确提示「必须重启」与重启后的复检步骤。
 
-8 组、40 余项检查。清理动作可回滚：文件只**隔离**不删除（附 SHA-256 清单）、
+9 组、40 余项检查。清理动作可回滚：文件只**隔离**不删除（附 SHA-256 清单）、
 注册表修改前自动备份、hosts 修改前保留备份、修复后自动复检并重新评分。
 
 ## 快速开始 / Quick start
@@ -99,7 +100,7 @@ and starts it from there.*
 .\SFguard.exe --vault-add "qzo..."     # 加入本地加密保险库
 .\SFguard.exe --vault-list             # 列出保险库（掩码）
 .\SFguard.exe --vault-check            # 检查密钥是否明文外泄
-.\SFguard.exe --selftest               # 38 项内置自检
+.\SFguard.exe --selftest               # 41 项内置自检
 ```
 
 ## 目录 / Repository layout
@@ -157,7 +158,7 @@ with caution.*
 ## 校验 / Verify
 
 ```
-6F475739E72260222EC38F4C5971CA8D98E616E0B91B615B3EE5F0C0CE089A58  SFguard.exe
+85505A120394D9E192B3502A1CB0E0A0C70BFE62EC6095AC50CC4C180A0043EE  SFguard.exe
 ```
 
 完整清单见 [校验和.txt](校验和.txt)。
@@ -165,4 +166,4 @@ with caution.*
 
 ---
 
-**Developer: SiberianFores · V1.5.0 · released 2026-11-26 (v1.0.0) / 2026-12-30 (v1.5.0)**
+**Developer: SiberianFores · V1.5.1 · released 2026-11-26 (v1.0.0) / 2026-12-31 (v1.5.1)**

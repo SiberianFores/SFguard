@@ -235,6 +235,7 @@ _TEXT_RULES = [
     (r"下载目录存在假 OpenSpeedy 投递包：(.+)", r"Fake OpenSpeedy (Armorsteal) package in Downloads: \1"),
     (r"DNS 缓存中存在 Armorsteal C2 域名（(\d+) 个）", r"Armorsteal C2 domains in DNS cache (\1)"),
     (r"发现 Armorsteal 进程的网络连接（PID (\d+)）", r"Armorsteal process network connection (PID \1)"),
+    (r"发现从假 OpenSpeedy 网站下载过文件（(.+?)）", r"Downloaded files from fake OpenSpeedy site (\1)"),
     (r"发现已知恶意进程 (.+?) \(PID (\d+)\)", r"Known malicious process \1 (PID \2)"),
     (r"进程命令行含挖矿特征 \(PID (\d+)\)", r"Mining command line detected (PID \1)"),
     (r"进程从系统伪装目录运行 \(PID (\d+)\)", r"Process running from a masquerading folder (PID \1)"),
